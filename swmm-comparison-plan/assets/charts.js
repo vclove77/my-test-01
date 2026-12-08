@@ -282,4 +282,86 @@
         lineStyle: { color: accent, width: 2.5 }, itemStyle: { color: accent } }
     ]
   });
+
+  // ---------- 图 6-11 瓶颈管段帕累托 ----------
+  var parNames = ['P-101','P-102','P-210','P-215','P-305','P-118','P-142','P-087','P-190','其他'];
+  var parVals  = [5.8, 4.6, 3.4, 2.6, 1.9, 1.5, 1.2, 0.9, 0.7, 1.6];
+  var total = parVals.reduce(function(a,b){return a+b;}, 0);
+  var cum = 0;
+  var parCum = parVals.map(function(v){ cum += v; return +(cum/total*100).toFixed(1); });
+  mk('chart-pareto', {
+    tooltip: tip,
+    legend: { textStyle: { color: ink }, top: 0 },
+    grid: { top: 40, left: 60, right: 60, bottom: 45 },
+    xAxis: Object.assign({ type: 'category', data: parNames }, baseAxis),
+    yAxis: [
+      Object.assign({ type: 'value', name: '超载时长(h)' }, baseAxis),
+      Object.assign({ type: 'value', name: '累计占比(%)', max: 100, splitLine: { show: false } }, baseAxis)
+    ],
+    series: [
+      { name: '超载时长', type: 'bar', data: parVals, itemStyle: { color: accent2 }, barWidth: '55%' },
+      { name: '累计占比', type: 'line', yAxisIndex: 1, data: parCum, symbolSize: 7,
+        lineStyle: { color: accent, width: 2.5 }, itemStyle: { color: accent },
+        markLine: { symbol: 'none', label: { formatter: '80%', color: muted }, lineStyle: { color: muted, type: 'dashed' }, data: [{ yAxis: 80 }] } }
+    ]
+  });
+
+  // ---------- 图 6-12 改造优先级四象限 ----------
+  // x = V0 超载时长(h)（瓶颈严重程度）, y = V1 峰值削减率(%)（改造收益）
+  var quad = [
+    { name: 'P-101', v: [5.8, 42] }, { name: 'P-102', v: [4.6, 38] }, { name: 'P-210', v: [3.4, 25] },
+    { name: 'P-215', v: [2.6, 6] },  { name: 'P-305', v: [1.9, 18] }, { name: 'P-118', v: [1.5, 22] },
+    { name: 'P-142', v: [1.2, 4] },  { name: 'P-087', v: [0.9, 12] }, { name: 'P-190', v: [0.7, 30] }
+  ];
+  mk('chart-quadrant', {
+    tooltip: { appendToBody: true, formatter: function(p) {
+      return p.name + '<br/>基准超载时长: ' + p.value[0] + ' h<br/>改造峰值削减率: ' + p.value[1] + '%';
+    }},
+    grid: { top: 40, left: 70, right: 40, bottom: 55 },
+    xAxis: Object.assign({ type: 'value', name: '瓶颈严重程度：V0 超载时长(h)', min: 0 }, baseAxis),
+    yAxis: Object.assign({ type: 'value', name: '改造收益：峰值削减率(%)', min: 0 }, baseAxis),
+    series: [{
+      type: 'scatter', symbolSize: 16,
+      data: quad.map(function(d) { return { name: d.name, value: d.v }; }),
+      itemStyle: { color: function(p) {
+        return (p.value[0] >= 2 && p.value[1] >= 15) ? accent2 : accent;
+      }},
+      label: { show: true, position: 'top', color: ink, formatter: function(p) { return p.name; } },
+      markLine: {
+        symbol: 'none', label: { show: false },
+        lineStyle: { color: muted, type: 'dashed' },
+        data: [{ xAxis: 2 }, { yAxis: 15 }]
+      },
+      markArea: {
+        silent: true,
+        itemStyle: { color: accent2 + '14' },
+        label: { show: true, position: 'insideTopRight', color: accent2, formatter: '优先改造区' },
+        data: [[{ xAxis: 2, yAxis: 15 }, { xAxis: 7, yAxis: 50 }]]
+      }
+    }]
+  });
+
+  // ---------- 图 6-13 版本综合能力雷达 ----------
+  mk('chart-radar', {
+    tooltip: { appendToBody: true },
+    legend: { textStyle: { color: ink }, top: 0 },
+    radar: {
+      indicator: [
+        { name: '峰值削减', max: 100 }, { name: '溢流控制', max: 100 },
+        { name: '达标率', max: 100 }, { name: '积水点控制', max: 100 },
+        { name: '超载缓解', max: 100 }, { name: '雨型鲁棒性', max: 100 }
+      ],
+      axisName: { color: ink },
+      splitLine: { lineStyle: { color: rule } },
+      splitArea: { areaStyle: { color: ['#fff', bg2] } },
+      axisLine: { lineStyle: { color: rule } }
+    },
+    series: [{
+      type: 'radar',
+      data: [
+        { name: 'V0 现状', value: [35, 28, 42, 30, 33, 50], lineStyle: { color: accent2, width: 2 }, itemStyle: { color: accent2 }, areaStyle: { color: accent2, opacity: 0.15 } },
+        { name: 'V1 改造A', value: [68, 75, 70, 72, 66, 62], lineStyle: { color: accent, width: 2 }, itemStyle: { color: accent }, areaStyle: { color: accent, opacity: 0.15 } }
+      ]
+    }]
+  });
 })();

@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SWMM 多工况对比分析方案</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231e6fd9'/%3E%3Cpath d='M8 20c4-8 6-10 8-10s2 4 4 6 4 2 4 2' stroke='%23fff' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='8' cy='24' r='2.4' fill='%23fff'/%3E%3Ccircle cx='24' cy='24' r='2.4' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap">
+<style>
+:root{
+  --bg:#f3f7fb; --panel:#ffffff; --ink:#16324f; --sub:#5b7290; --mut:#8aa2b8;
+  --line:#dbe7f2; --line-soft:#e9f1f8;
+  --brand:#1e6fd9; --brand-deep:#0b4f9e; --brand-soft:#e3effb;
+  --teal:#0e8b9c; --warn:#c7442e; --amber:#e8a13a; --ok:#2e9e6b;
+  --radius:14px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:"Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;font-size:15px;line-height:1.75;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:0 28px}
+
+/* ===== 页首 ===== */
+.hero{padding:56px 0 34px;border-bottom:1px solid var(--line);position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-80px;top:-60px;width:340px;height:340px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%, rgba(30,111,217,.14), rgba(30,111,217,0) 70%);pointer-events:none}
+.hero .kicker{font-size:13px;font-weight:700;color:var(--brand);letter-spacing:.14em;margin-bottom:10px}
+.hero h1{font-size:34px;font-weight:900;letter-spacing:.02em;line-height:1.3}
+.hero p.lead{margin-top:14px;max-width:720px;color:var(--sub);font-size:16px}
+.hero .meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.hero .meta span{font-size:12.5px;font-weight:500;color:var(--brand-deep);background:var(--brand-soft);
+  border:1px solid #cfe4f8;border-radius:999px;padding:4px 14px}
+
+/* ===== 目录 ===== */
+.toc{display:flex;flex-wrap:wrap;gap:8px;padding:20px 0;border-bottom:1px solid var(--line)}
+.toc a{display:inline-flex;align-items:center;gap:7px;text-decoration:none;color:var(--sub);font-size:13px;font-weight:500;
+  border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 13px;transition:color .15s,border-color .15s}
+.toc a:hover{color:var(--brand-deep);border-color:var(--brand)}
+.toc a b{color:var(--brand);font-weight:700}
+
+/* ===== 章节骨架 ===== */
+section{padding:44px 0 8px}
+.sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:6px}
+.sec-num{font-size:13px;font-weight:900;color:#fff;background:var(--brand);border-radius:8px;padding:3px 9px;letter-spacing:.05em}
+.sec-head h2{font-size:23px;font-weight:900;letter-spacing:.01em}
+.sec-desc{color:var(--sub);max-width:820px;margin:8px 0 22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;margin-bottom:18px}
+.card h3{font-size:16.5px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:9px}
+.card h3::before{content:"";width:4px;height:16px;border-radius:2px;background:var(--brand);flex:none}
+.card .note{font-size:12.5px;color:var(--mut);margin-top:10px}
+.tag-demo{display:inline-block;font-size:11px;font-weight:700;color:var(--amber);border:1px solid var(--amber);
+  border-radius:5px;padding:1px 7px;margin-left:8px;vertical-align:2px;letter-spacing:.05em}
+
+/* ===== 表格 ===== */
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13.5px}
+colgroup col{display:table-column}
+th{background:var(--brand-soft);color:var(--brand-deep);font-weight:700;text-align:left;
+  padding:9px 12px;border:1px solid #cfe4f8;font-size:13px}
+td{padding:9px 12px;border:1px solid var(--line-soft);color:#28425f;vertical-align:top}
+tbody tr:nth-child(even) td{background:#f8fbfe}
+td b{color:var(--ink)}
+.lvl-hi{color:var(--warn);font-weight:700}
+.lvl-mid{color:var(--amber);font-weight:700}
+.lvl-lo{color:var(--ok);font-weight:700}
+
+/* ===== 工况矩阵图（纯 CSS） ===== */
+.matrix{display:grid;gap:6px;margin-top:6px;overflow-x:auto}
+.mx-cell{min-width:96px;border-radius:9px;padding:10px 12px;font-size:12.5px;font-weight:600;text-align:center;
+  border:1px solid var(--line);background:#fff;color:#28425f;white-space:nowrap}
+.mx-axis{background:var(--brand-soft);border-color:#cfe4f8;color:var(--brand-deep);font-weight:700}
+.mx-work{background:linear-gradient(160deg,#eaf4fd,#f6fbff);border-color:#cfe4f8;color:var(--brand-deep)}
+.mx-work small{display:block;font-size:10.5px;font-weight:400;color:var(--mut)}
+.mx-new{outline:2px solid var(--teal);outline-offset:-2px}
+.legend{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px;font-size:12px;color:var(--sub)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+/* ===== 指标卡 ===== */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.kpi .v{font-size:24px;font-weight:900;color:var(--brand-deep);font-variant-numeric:tabular-nums}
+.kpi .v small{font-size:13px;font-weight:700;margin-left:2px}
+.kpi .l{font-size:12px;color:var(--sub);margin-top:3px}
+.kpi.good .v{color:var(--ok)}
+
+/* ===== 图表 ===== */
+.chart{width:100%;height:320px}
+.chart-tall{height:380px}
+.chart-row{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:900px){.chart-row{grid-template-columns:1fr}.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+
+/* ===== 要点列表 ===== */
+ul.pts{list-style:none;margin-top:4px}
+ul.pts li{position:relative;padding:6px 0 6px 22px;color:#28425f;font-size:14px}
+ul.pts li::before{content:"";position:absolute;left:4px;top:15px;width:8px;height:8px;border-radius:2px;background:var(--brand)}
+ul.pts li b{color:var(--brand-deep)}
+.rule-list{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+.rule{border:1px solid var(--line);border-radius:11px;padding:14px 16px;background:#fbfdff}
+.rule h4{font-size:14px;font-weight:700;color:var(--brand-deep);margin-bottom:4px}
+.rule p{font-size:13px;color:var(--sub)}
+@media(max-width:900px){.rule-list{grid-template-columns:1fr}}
+
+/* ===== 页脚 ===== */
+footer{margin-top:60px;padding:26px 0 40px;border-top:1px solid var(--line);color:var(--mut);font-size:12.5px}
+
+@media(max-width:640px){
+  .wrap{padding:0 16px}
+  .hero h1{font-size:25px}
+  .sec-head h2{font-size:19px}
+  .kpi-grid{grid-template-columns:1fr 1fr}
+  .chart{height:280px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ===== 页首 ===== -->
+<header class="hero">
+  <div class="kicker">排水管网模拟 · 分析框架</div>
+  <h1>SWMM 多工况对比分析方案</h1>
+  <p class="lead">针对「模型版本 × 降雨条件」组合生成的一批 SWMM 模拟结果，本方案给出从结果提取、指标体系、对比分析、统计方法到业务量化的完整分析路径：既能横向回答"哪种改造更好"，也能纵向回答"管网能力边界在哪"，并定位管道级瓶颈。页面内所有图表与数值均为示例数据，用于演示分析形态。</p>
+  <div class="meta">
+    <span>模型版本：基准 V0 / 改造 V1</span>
+    <span>降雨：2a / 5a / 10a / 20a 设计暴雨 + 历史实测</span>
+    <span>结果来源：SWMM .out / .rpt</span>
+    <span>示例数据 · 非真实计算结果</span>
+  </div>
+</header>
+
+<!-- ===== 目录 ===== -->
+<nav class="toc">
+  <a href="#s1"><b>01</b>工况组织</a>
+  <a href="#s2"><b>02</b>指标体系</a>
+  <a href="#s3"><b>03</b>系统级对比</a>
+  <a href="#s4"><b>04</b>能力曲线</a>
+  <a href="#s5"><b>05</b>瓶颈识别</a>
+  <a href="#s6"><b>06</b>统计方法</a>
+  <a href="#s7"><b>07</b>业务量化</a>
+  <a href="#s8"><b>08</b>流程与产出</a>
+</nav>
+
+<!-- ===== 01 工况组织与编码 ===== -->
+<section id="s1">
+  <div class="sec-head"><span class="sec-num">01</span><h2>工况组织与编码：先把结果摆成一张矩阵</h2></div>
+  <p class="sec-desc">SWMM 每次运行产出独立的 .out（二进制时序结果）与 .rpt（文本汇总报告）。多种工况对比的第一步，是把这些散落的文件按「模型版本 × 降雨条件」组织成一张二维矩阵，并给每个格子一个唯一编码——后续所有图表、统计表都以这张矩阵为索引。</p>
+
+  <div class="card">
+    <h3>工况矩阵与编码规则</h3>
+    <div class="matrix" style="grid-template-columns:110px repeat(5,1fr)">
+      <div class="mx-cell mx-axis">版本 \ 降雨</div>
+      <div class="mx-cell mx-axis">R2a<br><small style="font-weight:400;color:var(--mut)">2 年一遇</small></div>
+      <div class="mx-cell mx-axis">R5a<br><small style="font-weight:400;color:var(--mut)">5 年一遇</small></div>
+      <div class="mx-cell mx-axis">R10a<br><small style="font-weight:400;color:var(--mut)">10 年一遇</small></div>
+      <div class="mx-cell mx-axis">R20a<br><small style="font-weight:400;color:var(--mut)">20 年一遇</small></div>
+      <div class="mx-cell mx-axis">R-His<br><small style="font-weight:400;color:var(--mut)">历史实测</small></div>
+
+      <div class="mx-cell mx-axis">V0 基准管网</div>
+      <div class="mx-cell mx-work">V0-R2a<small>基准×小雨</small></div>
+      <div class="mx-cell mx-work">V0-R5a<small>基准</small></div>
+      <div class="mx-cell mx-work">V0-R10a<small>基准</small></div>
+      <div class="mx-cell mx-work">V0-R20a<small>基准×极端</small></div>
+      <div class="mx-cell mx-work">V0-RHis<small>基准×实测</small></div>
+
+      <div class="mx-cell mx-axis">V1 局部改造</div>
+      <div class="mx-cell mx-work mx-new">V1-R2a<small>改造×小雨</small></div>
+      <div class="mx-cell mx-work mx-new">V1-R5a<small>改造</small></div>
+      <div class="mx-cell mx-work mx-new">V1-R10a<small>改造</small></div>
+      <div class="mx-cell mx-work mx-new">V1-R20a<small>改造×极端</small></div>
+      <div class="mx-cell mx-work mx-new">V1-RHis<small>改造×实测</small></div>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--brand-soft);border:1px solid #cfe4f8"></i>轴标签</span>
+      <span><i style="background:linear-gradient(160deg,#eaf4fd,#f6fbff);border:1px solid #cfe4f8"></i>基准工况</span>
+      <span><i style="background:transparent;border:2px solid var(--teal)"></i>局部改造后的新增工况</span>
+    </div>
+    <p class="note">编码建议：<b>版本号-降雨号</b>（如 V1-R10a）。若改造方案有多个（V1、V2…）或降雨含不同历时/雨型，矩阵随之扩展，编码规则不变。</p>
+  </div>
+
+  <div class="card">
+    <h3>SWMM 结果的组织方式与提取口径</h3>
+    <ul class="pts">
+      <li><b>.out 二进制结果</b>：按对象类型存储——子汇水区（Subcatchment）、节点（Node：检查井/调蓄/排放口）、管段（Link：管道/孔口/堰）、系统汇总（System）。每个对象按报表时间步长保存完整时序，是对比分析的主要数据源。</li>
+      <li><b>节点（Node）时序变量</b>：水深 Depth、水头 Head、溢流量 Flooding（溢出井口的水量）、侧向入流。用于积水深度、积水时长、溢流量统计。</li>
+      <li><b>管段（Link）时序变量</b>：流量 Flow、水深 Depth、流速 Velocity、<b>充满度 Capacity（=实际流量/满管流量）</b>。Capacity ≥ 1 即超载（压力流），是瓶颈识别的核心变量。</li>
+      <li><b>.rpt 汇总</b>：Node Flooding Summary、Link Flow Summary、Surcharge 汇总，可直接抽取"哪些节点溢流、哪些管段超载及持续时长"，适合做第一轮快速筛查。</li>
+      <li><b>批量提取建议</b>：用 pyswmm / swmmio（Python）批量解析全部工况的 .out，输出统一的 CSV/Parquet 长表（字段：工况编码、对象ID、时间步、变量值），后续 pandas 汇总，避免逐工况手工点开 SWMM 界面抄数。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ===== 02 指标体系 ===== -->
+<section id="s2">
+  <div class="sec-head"><span class="sec-num">02</span><h2>三层指标体系：系统、节点、管道</h2></div>
+  <p class="sec-desc">每个工况只给一条时序曲线是没有意义的——必须把所有工况压缩成统一的指标，才能横向比较。指标按三个层级设计：系统级回答"整体是否达标"，节点级回答"哪里积水"，管道级回答"哪里卡脖子"。</p>
+
+  <div class="card">
+    <h3>指标定义与 SWMM 变量来源</h3>
+    <table>
+      <colgroup><col style="width:9%"><col style="width:20%"><col style="width:31%"><col style="width:22%"><col style="width:18%"></colgroup>
+      <thead><tr><th>层级</th><th>指标</th><th>定义与口径</th><th>SWMM 变量来源</th><th>解读方向</th></tr></thead>
+      <tbody>
+        <tr><td rowspan="4"><b>系统级</b></td><td>总溢流量</td><td>全部节点溢出井口的累计水量（m³）</td><td>Node Flooding 时序求和 / System Flooding</td><td>越小越好；直接反映内涝规模</td></tr>
+        <tr><td>峰值流量 / 峰现时间</td><td>主干管或排放口最大流量（m³/s）及出现时刻</td><td>Link Flow 时序取 max 及对应时刻</td><td>峰值削减与滞时是改造效果的直接证据</td></tr>
+        <tr><td>积水节点数 / 占比</td><td>Flooding &gt; 0 的节点数量及其占节点总数比例</td><td>Node Flooding Summary</td><td>反映内涝的空间范围</td></tr>
+        <tr><td>管网达标率</td><td>满负荷下 Capacity &lt; 1（不超载）的管段比例</td><td>Link Capacity 时序判定</td><td>与设计标准（重现期）挂钩的达标考核</td></tr>
+        <tr><td rowspan="3"><b>节点级</b></td><td>最大积水深度 / 体积</td><td>节点溢出后地面滞水的最大深度（m）与累计体积（m³）</td><td>Node Flooding + 地表滞水容积参数</td><td>划分内涝风险等级</td></tr>
+        <tr><td>积水 / 超载时长</td><td>Flooding &gt; 0 或节点处于 Surcharge 状态的累计小时数</td><td>Node 时序按时间步累计</td><td>比瞬时峰值更能反映影响时长</td></tr>
+        <tr><td>井筒利用率</td><td>最大水深 / 井深（Depth ÷ Crown～地面高差）</td><td>Node Depth 时序</td><td>接近 100% 即接近冒溢临界</td></tr>
+        <tr><td rowspan="3"><b>管道级</b></td><td>最大充满度</td><td>水深比 d/D 或 Capacity（q/q满管）峰值</td><td>Link Depth / Capacity 时序</td><td>≥1 超载；0.7～1 为高负荷预警</td></tr>
+        <tr><td>超载时长</td><td>Capacity ≥ 1 的累计小时数</td><td>Link Capacity 按时间步累计</td><td><b>瓶颈识别的核心排序指标</b></td></tr>
+        <tr><td>最大流速</td><td>管段流速峰值（m/s）</td><td>Link Velocity 时序</td><td>&gt;2.5 m/s 冲刷风险；&lt;0.6 m/s 淤积风险</td></tr>
+      </tbody>
+    </table>
+    <p class="note">口径要点：所有工况必须使用<b>同一套指标定义、同一时间步长、同一对象清单</b>。改造若增删了管段/节点，映射表要注明"新增对象"与"被替换对象"，否则跨版本对比会出现口径错位。</p>
+  </div>
+</section>
+
+<!-- ===== 03 系统级对比 ===== -->
+<section id="s3">
+  <div class="sec-head"><span class="sec-num">03</span><h2>模块 A：系统级横向对比——汇总统计表 + 分组柱状图</h2></div>
+  <p class="sec-desc">把 10 个工况的系统级指标压进一张汇总表，是汇报与决策的"第一页"。柱状图按降雨强度分组、按版本分色：同一根柱子组里，V0 与 V1 的高度差就是改造的量化收益。</p>
+
+  <div class="card">
+    <h3>工况汇总统计表（示例数据）</h3>
+    <table>
+      <colgroup><col style="width:14%"><col style="width:16%"><col style="width:14%"><col style="width:18%"><col style="width:16%"><col style="width:22%"></colgroup>
+      <thead><tr><th>工况编码</th><th>峰值流量 (m³/s)</th><th>峰现时间</th><th>总溢流量 (m³)</th><th>积水节点数</th><th>超载管段占比</th></tr></thead>
+      <tbody>
+        <tr><td><b>V0-R2a</b></td><td>4.82</td><td>01:10</td><td>0</td><td>0</td><td>8.3%</td></tr>
+        <tr><td><b>V0-R5a</b></td><td>6.41</td><td>01:15</td><td>420</td><td>3</td><td>16.7%</td></tr>
+        <tr><td><b>V0-R10a</b></td><td>7.86</td><td>01:20</td><td>1,860</td><td>9</td><td>25.0%</td></tr>
+        <tr><td><b>V0-R20a</b></td><td>9.12</td><td>01:20</td><td>4,350</td><td>17</td><td>33.3%</td></tr>
+        <tr><td><b>V0-RHis</b></td><td>8.55</td><td>01:35</td><td>2,980</td><td>12</td><td>29.2%</td></tr>
+        <tr><td><b>V1-R2a</b></td><td>4.55</td><td>01:20</td><td>0</td><td>0</td><td>4.2%</td></tr>
+        <tr><td><b>V1-R5a</b></td><td>5.90</td><td>01:25</td><td>150</td><td>1</td><td>8.3%</td></tr>
+        <tr><td><b>V1-R10a</b></td><td>7.02</td><td>01:30</td><td>780</td><td>4</td><td>16.7%</td></tr>
+        <tr><td><b>V1-R20a</b></td><td>8.31</td><td>01:35</td><td>2,410</td><td>9</td><td>25.0%</td></tr>
+        <tr><td><b>V1-RHis</b></td><td>7.94</td><td>01:45</td><td>1,720</td><td>6</td><td>20.8%</td></tr>
+      </tbody>
+    </table>
+    <p class="note">表格本身即是一种分析产物——改造行相对基准行的逐格差值（峰值削减 5%～12%、溢流量削减 42%～64%）可以直接摘录进汇报材料。</p>
+  </div>
+
+  <div class="card">
+    <h3>峰值流量与总溢流量对比<span class="tag-demo">示例数据</span></h3>
+    <div class="chart-row">
+      <div id="chartPeak" class="chart"></div>
+      <div id="chartFlood" class="chart"></div>
+    </div>
+    <p class="note">读法：随降雨加重，两版本差距在小雨时很小（都够用），在 10 年一遇以上明显拉开——说明改造收益主要体现在中高强度降雨场景，这是典型的结论形态。</p>
+  </div>
+</section>
+
+<!-- ===== 04 能力曲线 ===== -->
+<section id="s4">
+  <div class="sec-head"><span class="sec-num">04</span><h2>模块 B：能力曲线——同一版本跨降雨的纵向对比</h2></div>
+  <p class="sec-desc">把同一版本在不同重现期降雨下的溢流量（或积水节点数）连成一条曲线，就得到该管网的"能力曲线"。曲线开始陡峭上升的拐点，就是管网能力的上限；改造后拐点右移多少，就是能力提升了多少。</p>
+
+  <div class="card">
+    <h3>溢流量—重现期能力曲线<span class="tag-demo">示例数据</span></h3>
+    <div id="chartCurve" class="chart"></div>
+    <p class="note">读法：V0 在约 5 年一遇出现首个非零溢流（能力上限约 5a），V1 右移到约 10 年一遇——即改造使管网防御标准提升约一个重现期档位。横轴用类别而非等间距数值，历史实测单独标注。</p>
+  </div>
+
+  <div class="card">
+    <h3>关键断面流量过程线叠加<span class="tag-demo">示例数据</span></h3>
+    <div id="chartHydro" class="chart"></div>
+    <p class="note">从 .out 提取同一排放口（或主干管）在两个版本的流量时序叠画：V1 相对 V0 的<b>峰值削减</b>与<b>峰现滞后</b>一目了然。这类图建议每个重点断面出一张，放入分析报告附录。</p>
+  </div>
+</section>
+
+<!-- ===== 05 瓶颈识别 ===== -->
+<section id="s5">
+  <div class="sec-head"><span class="sec-num">05</span><h2>模块 C：瓶颈识别——管道 × 工况热力图 + 帕累托排序</h2></div>
+  <p class="sec-desc">把每根管段的超载时长铺到「管段 × 工况」矩阵上，瓶颈会自己"亮"出来：在所有降雨条件下都超载的管段是结构性瓶颈，只在极端降雨下超载的是能力型瓶颈。帕累托图则回答"前 20% 的瓶颈管段贡献了多少超载"。</p>
+
+  <div class="card">
+    <h3>管段超载时长热力图（小时）<span class="tag-demo">示例数据</span></h3>
+    <div id="chartHeat" class="chart chart-tall"></div>
+    <p class="note">读法：纵向看一列——该工况下超载集中在哪里；横向看一行——该管段是否"逢雨必超"。图中 P-101、P-102 在 V0 下全程超载、V1 下明显缓解，是典型的"结构性瓶颈已被改造打通"的形态；P-215 只在 20 年一遇超标，属能力边界而非瓶颈。</p>
+  </div>
+
+  <div class="card">
+    <h3>瓶颈管段帕累托排序（以基准版 20 年一遇为例）<span class="tag-demo">示例数据</span></h3>
+    <div id="chartPareto" class="chart"></div>
+    <p class="note">读法：柱为各管段超载时长，折线为累计占比。前 3 根管段贡献约 66% 的超载时长——改造资源优先砸在头部瓶颈上，是性价比最高的方案。该图直接支撑改造优先级排序。</p>
+  </div>
+
+  <div class="card">
+    <h3>瓶颈判读规则</h3>
+    <div class="rule-list">
+      <div class="rule"><h4>结构性瓶颈</h4><p>所有降雨工况（含小雨）下 Capacity ≥ 1。多为管径不足、坡度反向或下游顶托，必须工程改造。</p></div>
+      <div class="rule"><h4>能力型瓶颈</h4><p>仅在高重现期降雨下超载。属设计标准问题，可结合内涝风险等级决定是否改造。</p></div>
+      <div class="rule"><h4>顶托传导型</h4><p>管段本身不超载，但下游瓶颈使其水头壅高（看 Node Head 时序）。改造下游即可连带解决。</p></div>
+      <div class="rule"><h4>改造验证型</h4><p>V0 超载、V1 恢复正常——标记为"已打通"，进入验证清单，重点核查是否向下游转嫁了新瓶颈。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 06 统计方法 ===== -->
+<section id="s6">
+  <div class="sec-head"><span class="sec-num">06</span><h2>模块 D：统计方法——从"看数字"到"给结论"</h2></div>
+  <p class="sec-desc">汇总表只能回答"谁高谁低"，统计方法进一步回答三个问题：差异是否显著（改造是否真的有效）、工况能否归并（哪些降雨下表现相似）、多指标能否合成一个风险指数。</p>
+
+  <div class="card">
+    <h3>节点积水深度分布箱线图<span class="tag-demo">示例数据</span></h3>
+    <div id="chartBox" class="chart"></div>
+    <p class="note">读法：箱线图展示同一工况下所有积水节点的深度分布（而非只看最大值）。V1-R20a 的中位数与上边缘均低于 V0-R20a，说明改造改善的是整个积水群体，不只是单个点。箱体越扁，空间差异越小、治理越均衡。</p>
+  </div>
+
+  <div class="card">
+    <h3>版本综合能力雷达（0–100 归一化评分）<span class="tag-demo">示例数据</span></h3>
+    <div id="chartRadar" class="chart"></div>
+    <p class="note">六个维度共享 0–100 量纲：把峰值削减、溢流控制等指标分别归一化后取平均。雷达图适合做汇报封面图，但只用于"总体印象"，决策仍应回到原始指标。</p>
+  </div>
+
+  <div class="card">
+    <h3>建议的统计方法与用途</h3>
+    <table>
+      <colgroup><col style="width:18%"><col style="width:40%"><col style="width:42%"></colgroup>
+      <thead><tr><th>方法</th><th>做法</th><th>回答的问题</th></tr></thead>
+      <tbody>
+        <tr><td><b>方差分析 / 成对检验</b></td><td>以管段（或节点）为样本单元，对 V0 与 V1 的同名指标做成对 t 检验或 Wilcoxon 检验</td><td>改造带来的差异是真实改善还是随机波动；输出 p 值与置信区间</td></tr>
+        <tr><td><b>工况聚类</b></td><td>以各工况的系统级指标向量为特征，做 K-Means 或层次聚类</td><td>哪些工况表现相似（如"10a 与历史暴雨"同簇），可合并汇报、减少重复分析</td></tr>
+        <tr><td><b>相关性 / 弹性分析</b></td><td>对降雨强度（或峰前雨量）与溢流量做回归，比较两版本的斜率与截距</td><td>每增加 1mm/h 雨强，溢流量增加多少；改造是否降低了"降雨敏感度"</td></tr>
+        <tr><td><b>主成分 / 综合风险指数</b></td><td>对节点级多项指标做 PCA 或按权重加权，合成 0–100 的风险指数</td><td>为每个节点/管段给出单一风险分，用于绘制风险地图与排序清单</td></tr>
+        <tr><td><b>稳定性检验</b></td><td>同一工况改变种子雨型或初始水位重跑，观察指标波动幅度</td><td>结论对输入扰动的鲁棒性，防止把偶然当规律</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ===== 07 业务量化 ===== -->
+<section id="s7">
+  <div class="sec-head"><span class="sec-num">07</span><h2>模块 E：业务量化——改造优先级与成效清单</h2></div>
+  <p class="sec-desc">分析的最终落点是业务动作：哪些管段优先改造、改造后省了多少内涝损失、哪些积水点需要重点布防。这一模块把技术指标翻译成业务语言。</p>
+
+  <div class="card">
+    <h3>改造优先级四象限（瓶颈严重程度 × 改造收益）<span class="tag-demo">示例数据</span></h3>
+    <div id="chartQuad" class="chart"></div>
+    <p class="note">读法：横轴为基准版超载时长（瓶颈严重程度），纵轴为改造后峰值削减率（收益）。右上象限是"高瓶颈、高收益"的优先改造段；右下是"瓶颈重但收益小"——多为下游顶托或需系统性方案，不宜单点改造。</p>
+  </div>
+
+  <div class="card">
+    <h3>改造成效指标卡（V1 相对 V0，示例数据）</h3>
+    <div class="kpi-grid">
+      <div class="kpi good"><div class="v">-9.1<small>%</small></div><div class="l">20 年一遇峰值流量削减率</div></div>
+      <div class="kpi good"><div class="v">-44.6<small>%</small></div><div class="l">20 年一遇总溢流量削减率</div></div>
+      <div class="kpi good"><div class="v">-8<small>个</small></div><div class="l">20 年一遇积水节点减少数</div></div>
+      <div class="kpi"><div class="v">+12.5<small>pp</small></div><div class="l">管网达标率提升（百分点）</div></div>
+    </div>
+    <p class="note">指标卡从汇总统计表直接派生，适合放在汇报 PPT 首页；每个数字都应能回溯到第 03 章的统计表。</p>
+  </div>
+
+  <div class="card">
+    <h3>内涝风险分级清单（示例数据）</h3>
+    <table>
+      <colgroup><col style="width:14%"><col style="width:17%"><col style="width:17%"><col style="width:17%"><col style="width:15%"><col style="width:20%"></colgroup>
+      <thead><tr><th>节点编号</th><th>5a 积水深度 (m)</th><th>10a 积水深度 (m)</th><th>20a 积水深度 (m)</th><th>风险等级</th><th>建议业务动作</th></tr></thead>
+      <tbody>
+        <tr><td><b>J-2031</b></td><td>0.45</td><td>0.82</td><td>1.15</td><td class="lvl-hi">高</td><td>纳入改造二期 + 防汛布防点</td></tr>
+        <tr><td><b>J-1148</b></td><td>0.12</td><td>0.50</td><td>0.88</td><td class="lvl-hi">高</td><td>重点布防，配置临时泵车</td></tr>
+        <tr><td><b>J-0907</b></td><td>0</td><td>0.31</td><td>0.62</td><td class="lvl-mid">中</td><td>观察，列入汛前清疏名单</td></tr>
+        <tr><td><b>J-0455</b></td><td>0</td><td>0.10</td><td>0.35</td><td class="lvl-mid">中</td><td>观察</td></tr>
+        <tr><td><b>J-0712</b></td><td>0</td><td>0</td><td>0.18</td><td class="lvl-lo">低</td><td>常规巡查</td></tr>
+      </tbody>
+    </table>
+    <p class="note">分级规则示例：任一工况积水 &gt; 0.5 m 或积水时长 &gt; 2 h 判为<b>高</b>；仅极端工况出现浅积水为<b>中</b>；其余为<b>低</b>。规则应与本地防汛应急预案口径对齐。</p>
+  </div>
+</section>
+
+<!-- ===== 08 流程与产出 ===== -->
+<section id="s8">
+  <div class="sec-head"><span class="sec-num">08</span><h2>分析流程与产出物清单</h2></div>
+  <p class="sec-desc">全流程建议脚本化执行：新增一个降雨工况或一个改造版本时，只需补跑一次模拟和提取脚本，全部图表与统计表自动刷新。</p>
+
+  <div class="card">
+    <h3>分析流程</h3>
+    <svg viewBox="0 0 1080 130" width="100%" style="max-width:1080px;display:block" role="img" aria-label="分析流程图">
+      <defs>
+        <marker id="arw" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L6,3 L0,6 Z" fill="#1e6fd9"/>
+        </marker>
+      </defs>
+      <g font-family="Noto Sans SC, sans-serif">
+        <rect x="10" y="30" width="185" height="70" rx="10" fill="#e3effb" stroke="#cfe4f8"/>
+        <text x="102" y="60" text-anchor="middle" font-size="13" font-weight="700" fill="#0b4f9e">批量运行 SWMM</text>
+        <text x="102" y="80" text-anchor="middle" font-size="11" fill="#5b7290">版本 × 降雨 → 10 组 .out</text>
+        <line x1="195" y1="65" x2="235" y2="65" stroke="#1e6fd9" stroke-width="1.6" marker-end="url(#arw)"/>
+        <rect x="235" y="30" width="185" height="70" rx="10" fill="#e3effb" stroke="#cfe4f8"/>
+        <text x="327" y="60" text-anchor="middle" font-size="13" font-weight="700" fill="#0b4f9e">提取为长表</text>
+        <text x="327" y="80" text-anchor="middle" font-size="11" fill="#5b7290">pyswmm / swmmio → CSV</text>
+        <line x1="420" y1="65" x2="460" y2="65" stroke="#1e6fd9" stroke-width="1.6" marker-end="url(#arw)"/>
+        <rect x="460" y="30" width="185" height="70" rx="10" fill="#e3effb" stroke="#cfe4f8"/>
+        <text x="552" y="60" text-anchor="middle" font-size="13" font-weight="700" fill="#0b4f9e">计算三层指标</text>
+        <text x="552" y="80" text-anchor="middle" font-size="11" fill="#5b7290">系统 / 节点 / 管道</text>
+        <line x1="645" y1="65" x2="685" y2="65" stroke="#1e6fd9" stroke-width="1.6" marker-end="url(#arw)"/>
+        <rect x="685" y="30" width="185" height="70" rx="10" fill="#e3effb" stroke="#cfe4f8"/>
+        <text x="777" y="60" text-anchor="middle" font-size="13" font-weight="700" fill="#0b4f9e">对比与统计</text>
+        <text x="777" y="80" text-anchor="middle" font-size="11" fill="#5b7290">模块 A–D 图表 + 检验</text>
+        <line x1="870" y1="65" x2="910" y2="65" stroke="#1e6fd9" stroke-width="1.6" marker-end="url(#arw)"/>
+        <rect x="910" y="30" width="160" height="70" rx="10" fill="#1e6fd9"/>
+        <text x="990" y="60" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">业务输出</text>
+        <text x="990" y="80" text-anchor="middle" font-size="11" fill="#dbe9fb">瓶颈清单 · 风险分级 · 报告</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="card">
+    <h3>产出物清单</h3>
+    <table>
+      <colgroup><col style="width:24%"><col style="width:44%"><col style="width:32%"></colgroup>
+      <thead><tr><th>产出物</th><th>内容</th><th>形态建议</th></tr></thead>
+      <tbody>
+        <tr><td><b>工况汇总数据库</b></td><td>全部工况 × 全部对象的长表（CSV/Parquet），含工况编码、对象 ID、时序与派生指标</td><td>Python 脚本自动生成，版本化保存</td></tr>
+        <tr><td><b>对比分析工作簿</b></td><td>汇总统计表、指标卡、分级清单，随工况扩展自动刷新</td><td>Excel / 飞书表格模板</td></tr>
+        <tr><td><b>图表包</b></td><td>分组柱状、能力曲线、过程线、热力图、帕累托、箱线图、四象限，按断面/降雨自动命名</td><td>PNG 批量导出，供 PPT 引用</td></tr>
+        <tr><td><b>瓶颈与风险清单</b></td><td>结构性/能力型瓶颈管段排序 + 节点内涝风险分级，附业务动作建议</td><td>表格 + 附在报告正文</td></tr>
+        <tr><td><b>分析报告</b></td><td>按本方案章节组织，结论先行、图表佐证、数据可回溯</td><td>Word / PPT 汇报版</td></tr>
+      </tbody>
+    </table>
+    <p class="note">工具链建议：批量解析用 pyswmm / swmmio + pandas；绘图用 matplotlib 或 plotly；若希望交互式探索，可把长表接入 Power BI / ECharts 看板。全部统计脚本建议保留在版本库中，保证结果可复现。</p>
+  </div>
+</section>
+
+<footer>
+  SWMM 多工况对比分析方案 · 本页所有图表与数值均为演示用示例数据，用于展示分析形态；接入真实 .out / .rpt 结果后按同口径替换即可。
+</footer>
+
+<!-- ===== 图表脚本（全部为示例数据） ===== -->
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<script>
+(function(){
+  if(typeof echarts==='undefined'){return;}
+  var C={brand:'#1e6fd9',deep:'#0b4f9e',teal:'#0e8b9c',warn:'#c7442e',amber:'#e8a13a',ink:'#16324f',sub:'#5b7290'};
+  var REDUCED=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var BASE={
+    animation:!REDUCED,
+    textStyle:{fontFamily:'Noto Sans SC, sans-serif'},
+    grid:{left:56,right:24,top:56,bottom:44,containLabel:false},
+    tooltip:{confine:true,trigger:'axis'},
+    legend:{top:8,textStyle:{color:C.sub,fontSize:12}}
+  };
+  function AX(name,unit){return{name:unit,nameTextStyle:{color:C.sub,fontSize:11},axisLine:{lineStyle:{color:'#b9cbdd'}},axisLabel:{color:C.sub,fontSize:11},splitLine:{lineStyle:{color:'#eeeeee'}},nameGap:8};}
+  var charts=[];
+  function mk(id,opt){var el=document.getElementById(id);if(!el)return;var ch=echarts.init(el);ch.setOption(opt);charts.push(ch);}
+
+  var rains=['2 年一遇','5 年一遇','10 年一遇','20 年一遇','历史实测'];
+
+  // 1. 峰值流量分组柱状
+  mk('chartPeak',Object.assign({},BASE,{
+    title:{text:'峰值流量对比 (m³/s)',left:4,top:2,textStyle:{fontSize:13,color:C.ink}},
+    legend:{top:28,textStyle:{color:C.sub,fontSize:12}},
+    grid:{left:52,right:20,top:66,bottom:36},
+    xAxis:Object.assign(AX(),{type:'category',data:rains}),
+    yAxis:Object.assign(AX('','m³/s'),{type:'value'}),
+    series:[
+      {name:'V0 基准',type:'bar',data:[4.82,6.41,7.86,9.12,8.55],itemStyle:{color:C.brand,borderRadius:[3,3,0,0]},barGap:'15%'},
+      {name:'V1 改造',type:'bar',data:[4.55,5.90,7.02,8.31,7.94],itemStyle:{color:C.teal,borderRadius:[3,3,0,0]}}
+    ]
+  }));
+
+  // 2. 总溢流量分组柱状
+  mk('chartFlood',Object.assign({},BASE,{
+    title:{text:'总溢流量对比 (m³)',left:4,top:2,textStyle:{fontSize:13,color:C.ink}},
+    legend:{top:28,textStyle:{color:C.sub,fontSize:12}},
+    grid:{left:56,right:20,top:66,bottom:36},
+    xAxis:Object.assign(AX(),{type:'category',data:rains}),
+    yAxis:Object.assign(AX('','m³'),{type:'value'}),
+    series:[
+      {name:'V0 基准',type:'bar',data:[0,420,1860,4350,2980],itemStyle:{color:C.brand,borderRadius:[3,3,0,0]},barGap:'15%'},
+      {name:'V1 改造',type:'bar',data:[0,150,780,2410,1720],itemStyle:{color:C.teal,borderRadius:[3,3,0,0]}}
+    ]
+  }));
+
+  // 3. 能力曲线
+  mk('chartCurve',Object.assign({},BASE,{
+    grid:{left:60,right:30,top:56,bottom:44},
+    legend:{top:8,textStyle:{color:C.sub,fontSize:12}},
+    xAxis:Object.assign(AX(),{type:'category',data:rains,boundaryGap:false}),
+    yAxis:Object.assign(AX('','总溢流量 m³'),{type:'value'}),
+    series:[
+      {name:'V0 基准',type:'line',data:[0,420,1860,4350,2980],symbol:'circle',symbolSize:7,
+        lineStyle:{width:2.5,color:C.brand},itemStyle:{color:C.brand},
+        areaStyle:{color:'rgba(30,111,217,.10)'},
+        markPoint:{symbol:'pin',symbolSize:44,itemStyle:{color:C.warn},
+          label:{color:'#fff',fontSize:10,formatter:'上限'},
+          data:[{coord:['5 年一遇',420]}]}},
+      {name:'V1 改造',type:'line',data:[0,150,780,2410,1720],symbol:'circle',symbolSize:7,
+        lineStyle:{width:2.5,color:C.teal},itemStyle:{color:C.teal},
+        areaStyle:{color:'rgba(14,139,156,.10)'},
+        markPoint:{symbol:'pin',symbolSize:44,itemStyle:{color:C.amber},
+          label:{color:'#fff',fontSize:10,formatter:'上限'},
+          data:[{coord:['10 年一遇',780]}]}}
+    ]
+  }));
+
+  // 4. 流量过程线（0-3h，10min 步长，合成示例曲线）
+  var times=[],v0=[],v1=[];
+  function gauss(t,mu,sig,amp){return amp*Math.exp(-Math.pow(t-mu,2)/(2*sig*sig));}
+  for(var i=0;i<=18;i++){
+    var t=i/6; // 小时
+    var hh=String(Math.floor(t)).padStart(2,'0'),mm=String(Math.round((t%1)*60)).padStart(2,'0');
+    times.push(hh+':'+mm);
+    v0.push(Math.round((2.1+gauss(t,1.33,0.42,5.76)+gauss(t,2.2,0.5,0.8))*100)/100);
+    v1.push(Math.round((2.0+gauss(t,1.5,0.46,5.02)+gauss(t,2.35,0.5,0.7))*100)/100);
+  }
+  mk('chartHydro',Object.assign({},BASE,{
+    title:{text:'排放口 F-Out1 流量过程线 (m³/s)',left:4,top:2,textStyle:{fontSize:13,color:C.ink}},
+    legend:{top:26,textStyle:{color:C.sub,fontSize:12}},
+    grid:{left:56,right:26,top:62,bottom:38},
+    xAxis:Object.assign(AX(),{type:'category',data:times,boundaryGap:false,name:'时刻'}),
+    yAxis:Object.assign(AX('','m³/s'),{type:'value'}),
+    series:[
+      {name:'V0 基准',type:'line',data:v0,symbol:'none',lineStyle:{width:2.2,color:C.brand},itemStyle:{color:C.brand},
+        markPoint:{data:[{type:'max',name:'峰'}],symbolSize:46,itemStyle:{color:C.warn},label:{color:'#fff',fontSize:10}}},
+      {name:'V1 改造',type:'line',data:v1,symbol:'none',lineStyle:{width:2.2,color:C.teal},itemStyle:{color:C.teal},
+        markPoint:{data:[{type:'max',name:'峰'}],symbolSize:46,itemStyle:{color:C.amber},label:{color:'#fff',fontSize:10}}}
+    ]
+  }));
+
+  // 5. 管段 × 工况 超载时长热力图
+  var pipes=['P-101','P-102','P-103','P-215','P-308','P-412','P-501','P-617','P-733','P-904'];
+  var conds=['V0-R2a','V0-R5a','V0-R10a','V0-R20a','V1-R2a','V1-R5a','V1-R10a','V1-R20a'];
+  var heatRows=[
+    [1.2,2.8,4.5,6.2, 0,0.4,1.1,2.0],
+    [0.8,2.4,4.1,5.8, 0,0.2,0.9,1.7],
+    [0,1.0,2.2,3.1, 0,0,0.5,1.0],
+    [0,0,0.6,2.4, 0,0,0.3,1.1],
+    [0,0.4,1.3,1.8, 0,0.2,0.6,0.9],
+    [0,0,0.8,1.2, 0,0,0.2,0.5],
+    [0,0.3,0.6,0.8, 0,0,0.3,0.4],
+    [0,0,0.4,0.5, 0,0,0.1,0.2],
+    [0,0,0.2,0.3, 0,0,0,0.1],
+    [0,0,0,0.2, 0,0,0,0]
+  ];
+  var heatData=[];
+  for(var y=0;y<pipes.length;y++){for(var x=0;x<conds.length;x++){heatData.push([x,y,heatRows[y][x]]);}}
+  mk('chartHeat',Object.assign({},BASE,{
+    tooltip:{confine:true,formatter:function(p){return pipes[p.value[1]]+' · '+conds[p.value[0]]+'<br>超载时长：'+p.value[2]+' h';}},
+    grid:{left:64,right:90,top:16,bottom:40},
+    xAxis:Object.assign(AX(),{type:'category',data:conds,axisLabel:{color:C.sub,fontSize:11,interval:0}}),
+    yAxis:Object.assign(AX(),{type:'category',data:pipes,splitLine:{show:false}}),
+    visualMap:{min:0,max:6.2,calculable:true,orient:'vertical',right:8,top:'center',
+      inRange:{color:['#eef5fc','#bcd9f5','#6fa9e3','#e8a13a','#c7442e']},
+      textStyle:{color:C.sub,fontSize:11}},
+    series:[{type:'heatmap',data:heatData,
+      label:{show:true,fontSize:10,color:'#16324f',formatter:function(p){return p.value[2]>0?p.value[2]:'';}},
+      itemStyle:{borderColor:'#fff',borderWidth:1}}]
+  }));
+
+  // 6. 帕累托（单轴：柱=超载时长，线=累计时长，点标累计占比）
+  var pNames=['P-101','P-102','P-103','P-215','P-308','P-412','P-501','P-617'];
+  var pVals=[6.2,5.8,3.1,2.4,1.8,1.2,0.8,0.5];
+  var cum=[],acc=0,total=pVals.reduce(function(a,b){return a+b;},0);
+  pVals.forEach(function(v){acc+=v;cum.push(Math.round(acc*100)/100);});
+  var cumPct=cum.map(function(v){return Math.round(v/total*100)+'%';});
+  mk('chartPareto',Object.assign({},BASE,{
+    legend:{top:8,textStyle:{color:C.sub,fontSize:12}},
+    grid:{left:52,right:30,top:56,bottom:38},
+    xAxis:Object.assign(AX(),{type:'category',data:pNames}),
+    yAxis:Object.assign(AX('','超载时长 h'),{type:'value',max:24}),
+    series:[
+      {name:'超载时长',type:'bar',data:pVals,itemStyle:{color:C.brand,borderRadius:[3,3,0,0]},barWidth:'55%'},
+      {name:'累计时长（点标为累计占比）',type:'line',data:cum,symbol:'circle',symbolSize:7,
+        lineStyle:{width:2.2,color:C.amber},itemStyle:{color:C.amber},
+        label:{show:true,position:'top',color:C.sub,fontSize:10,formatter:function(p){return cumPct[p.dataIndex];}}}
+    ]
+  }));
+
+  // 7. 箱线图
+  mk('chartBox',Object.assign({},BASE,{
+    grid:{left:56,right:30,top:40,bottom:52},
+    tooltip:{confine:true,trigger:'item',
+      formatter:function(p){var d=p.data;return p.name+'<br>最大 '+d[4]+' / Q3 '+d[3]+' / 中位 '+d[2]+' / Q1 '+d[1]+' / 最小 '+d[0]+' m';}},
+    xAxis:Object.assign(AX(),{type:'category',data:['V0-R5a','V0-R10a','V0-R20a','V1-R5a','V1-R10a','V1-R20a'],axisLabel:{color:C.sub,fontSize:11}}),
+    yAxis:Object.assign(AX('','积水深度 m'),{type:'value'}),
+    series:[{type:'boxplot',
+      data:[[0.05,0.12,0.20,0.35,0.50],[0.10,0.25,0.45,0.70,1.02],[0.20,0.40,0.65,0.95,1.35],
+            [0.02,0.06,0.10,0.18,0.30],[0.05,0.12,0.22,0.38,0.55],[0.10,0.20,0.35,0.55,0.80]],
+      itemStyle:{color:'rgba(30,111,217,.18)',borderColor:C.brand,borderWidth:1.5}}]
+  }));
+
+  // 8. 雷达图
+  mk('chartRadar',Object.assign({},BASE,{
+    tooltip:{confine:true},
+    legend:{top:8,textStyle:{color:C.sub,fontSize:12}},
+    grid:{show:false},
+    radar:{
+      center:['50%','56%'],radius:'66%',
+      indicator:[{name:'峰值削减',max:100},{name:'溢流控制',max:100},{name:'超载缓解',max:100},
+        {name:'退水速度',max:100},{name:'管网达标',max:100},{name:'冲刷控制',max:100}],
+      axisName:{color:C.sub,fontSize:12},
+      splitLine:{lineStyle:{color:'#e4edf5'}},splitArea:{areaStyle:{color:['rgba(255,255,255,0)']}},
+      axisLine:{lineStyle:{color:'#d9e6f2'}}
+    },
+    series:[{type:'radar',data:[
+      {name:'V0 基准',value:[58,42,45,60,66,70],lineStyle:{color:C.brand,width:2.2},itemStyle:{color:C.brand},areaStyle:{color:'rgba(30,111,217,.12)'}},
+      {name:'V1 改造',value:[78,80,72,75,84,78],lineStyle:{color:C.teal,width:2.2},itemStyle:{color:C.teal},areaStyle:{color:'rgba(14,139,156,.14)'}}
+    ]}]
+  }));
+
+  // 9. 四象限
+  var quadData=[[6.2,68,'P-101'],[5.8,61,'P-102'],[3.1,35,'P-103'],[2.4,12,'P-215'],
+    [1.8,22,'P-308'],[1.2,8,'P-412'],[0.8,30,'P-501'],[0.5,5,'P-617']];
+  mk('chartQuad',Object.assign({},BASE,{
+    tooltip:{confine:true,trigger:'item',formatter:function(p){return p.data[2]+'<br>超载 '+p.data[0]+' h / 削减 '+p.data[1]+'%';}},
+    grid:{left:56,right:110,top:40,bottom:52},
+    xAxis:Object.assign(AX('','瓶颈严重程度（超载时长 h）'),{type:'value',max:7}),
+    yAxis:Object.assign(AX('','改造收益（峰值削减率 %）'),{type:'value',max:80}),
+    series:[{type:'scatter',symbolSize:16,data:quadData,
+      itemStyle:{color:C.brand,borderColor:'#fff',borderWidth:1.5},
+      label:{show:true,position:'right',color:C.deep,fontSize:11,formatter:function(p){return p.data[2];}},
+      markLine:{silent:true,symbol:'none',
+        lineStyle:{color:'#b9cbdd',type:'dashed',width:1.2},
+        label:{show:false},
+        data:[{xAxis:3},{yAxis:25}]}
+    }],
+    graphic:[
+      {type:'text',right:16,top:'18%',style:{text:'优先改造区',fill:C.warn,fontSize:12,fontWeight:700}},
+      {type:'text',left:70,top:'18%',style:{text:'收益高但瓶颈轻（观察）',fill:C.sub,fontSize:11}},
+      {type:'text',right:16,bottom:'24%',style:{text:'瓶颈重但收益小（系统方案）',fill:C.amber,fontSize:11,fontWeight:700}},
+      {type:'text',left:70,bottom:'24%',style:{text:'暂缓',fill:C.sub,fontSize:11}}
+    ]
+  }));
+
+  window.addEventListener('resize',function(){charts.forEach(function(c){c.resize();});});
+})();
+</script>
+</div>
+</body>
+</html>

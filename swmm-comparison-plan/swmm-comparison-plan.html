@@ -133,9 +133,9 @@
 
 <header class="masthead">
   <div class="container">
-    <div class="kicker">SWMM Scenario Analysis Plan · v2.0 整合版</div>
+    <div class="kicker">SWMM Scenario Analysis Plan · v3.0 整合版</div>
     <h1>SWMM 多版本 × 多降雨工况对比分析方案</h1>
-    <div class="subtitle">SWMM 原生没有"工况"概念：一次运行 = 一个 .inp + 一份 .rpt + 一个 .out。"多版本 × 多降雨"的对比，本质是在 SWMM 之外建立 V×R 工况矩阵与统一数据底座，再把版本与降雨当作双因素试验的两个因子来分析。本版整合了外部团队方案的元素映射、雨峰对齐、拓扑归因与瓶颈迁移等方法。</div>
+    <div class="subtitle">SWMM 原生没有"工况"概念：一次运行 = 一个 .inp + 一份 .rpt + 一个 .out。"多版本 × 多降雨"的对比，本质是在 SWMM 之外建立 V×R 工况矩阵与统一数据底座，再把版本与降雨当作双因素试验的两个因子来分析。v3.0 已先后整合两个外部团队方案：元素映射 / 雨峰对齐 / 拓扑归因 / 瓶颈迁移，以及瓶颈四分类判读 / 帕累托排序 / 优先级四象限 / 风险分级清单。</div>
     <div class="meta">适用：EPA SWMM 5.1 / 5.2 · 设计暴雨单事件与连续模拟 ｜ 2026-12</div>
   </div>
 </header>
@@ -332,7 +332,7 @@ kpi_sys (scenario_id, metric_name, value, unit, source)                         
     <thead><tr><th>对象</th><th>指标（主要来自 .out 时序）</th><th>判据用途</th></tr></thead>
     <tbody>
       <tr><td>管段</td><td>充满度 q/qfull、<strong>超载时长占比</strong>、峰值流速、低于自净流速时长、倒灌/双向流时长、峰现延迟</td><td>能力不足 / 淤积 / 下游顶托</td></tr>
-      <tr><td>节点</td><td>最大水深、超警戒水深时长、积水体积与时长、壅水到达时刻、超载次数</td><td>内涝风险、溯源</td></tr>
+      <tr><td>节点</td><td>最大水深、超警戒水深时长、积水体积与时长、壅水到达时刻、超载次数、<strong>井筒利用率</strong>（最大水深/井深，接近 100% 即冒溢临界）</td><td>内涝风险、溯源</td></tr>
       <tr><td>系统</td><td>总溢流体积、出水口峰值流量、积水点数、峰值时刻、总产流量</td><td>版本总体效果</td></tr>
       <tr><td>子汇水区</td><td>径流量、下渗量、产流峰值、径流系数</td><td>解释版本差异来源</td></tr>
       <tr><td>设施</td><td>泵运行时长/启停次数、调蓄池利用率与最大蓄量、LID 溢流量</td><td>运行调度分析</td></tr>
@@ -418,7 +418,7 @@ kpi_sys (scenario_id, metric_name, value, unit, source)                         
   <h3>6.2 P–V 阈值曲线 —— 系统能扛到几年一遇</h3>
   <figure class="chart-figure">
     <figcaption>图 6-1 重现期–溢流体积曲线（各版本叠加 + 规范允许值横线，示意数据）</figcaption>
-    <div class="note">与阈值横线的交点即"系统达标重现期"；曲线突变点提示性能拐点。数据源 kpi_sys，是临界分析的主图。</div>
+    <div class="note">同一版本跨降雨连成"能力曲线"：曲线开始陡升的拐点即管网能力上限，<strong>改造后拐点右移多少 = 防御标准提升多少</strong>（如 V0 约 5a 出现首个非零溢流、V1 右移至约 10a）；与阈值横线的交点即系统达标重现期。横轴用类别轴，历史实测单独标注。</div>
     <div id="chart-pv" style="width:100%;min-height:380px"></div>
   </figure>
 
@@ -475,7 +475,24 @@ kpi_sys (scenario_id, metric_name, value, unit, source)                         
     <div id="chart-exceed" style="width:100%;min-height:380px"></div>
   </figure>
 
-  <h3>6.7 图件清单补充（批量出图目录）</h3>
+  <h3>6.7 帕累托排序、优先级四象限与综合评分<span class="new-badge">新增</span></h3>
+  <figure class="chart-figure">
+    <figcaption>图 6-11 瓶颈管段帕累托排序（V0 × 20a，柱=超载时长，线=累计占比，示意数据）</figcaption>
+    <div class="note">回答"前 20% 的瓶颈管段贡献了多少超载"。前 3 根管段贡献约 66%——改造资源优先砸在头部瓶颈，该图直接支撑改造优先级排序。</div>
+    <div id="chart-pareto" style="width:100%;min-height:380px"></div>
+  </figure>
+  <figure class="chart-figure">
+    <figcaption>图 6-12 改造优先级四象限：瓶颈严重程度 × 改造收益（示意数据）</figcaption>
+    <div class="note">右上象限"高瓶颈、高收益"为优先改造段；右下"瓶颈重但收益小"多为下游顶托或需系统性方案，不宜单点改造。</div>
+    <div id="chart-quadrant" style="width:100%;min-height:420px"></div>
+  </figure>
+  <figure class="chart-figure">
+    <figcaption>图 6-13 版本综合能力雷达（六维归一化评分，示意数据）</figcaption>
+    <div class="note">适合汇报封面图，只用于"总体印象"；决策必须回到原始指标。</div>
+    <div id="chart-radar" style="width:100%;min-height:400px"></div>
+  </figure>
+
+  <h3>6.8 图件清单补充（批量出图目录）</h3>
   <div class="table-wrap">
   <table>
     <thead><tr><th>图形</th><th>数据来源</th><th>读出什么</th></tr></thead>
@@ -517,11 +534,14 @@ kpi_sys (scenario_id, metric_name, value, unit, source)                         
       <tr><td>回归 / 响应面 P→KPI，分段回归求阈值</td><td>临界雨强、达标重现期、性能拐点</td><td>拟合方程、拐点置信区间</td></tr>
       <tr><td>弹性系数 E、Morris / Sobol 敏感性分析</td><td>瓶颈主要由降雨决定还是由管网条件决定</td><td>敏感性排序、主效应/交互贡献率</td></tr>
       <tr><td>熵权–TOPSIS、造价–削减量帕累托前沿</td><td>多版本优选与投资优先级</td><td>综合得分排序、非支配解集</td></tr>
-      <tr><td>聚类（K-means/层次）+ PCA / 平行坐标</td><td>把几十个工况归为几类典型工况</td><td>典型工况谱、代表性工况清单</td></tr>
+      <tr><td>聚类（K-means/层次）+ PCA / 平行坐标</td><td>工况聚类：把几十个工况归为几类典型工况，<strong>同簇工况可合并汇报、减少重复分析</strong>；对象聚类：按失效模式给节点/管段分组</td><td>典型工况谱、代表性工况清单</td></tr>
       <tr><td>Spearman 排名相关 / Jaccard 集合相似度</td><td>瓶颈排名是否稳定、改造消除/新增了哪些瓶颈</td><td>迁移证据（见 §8.4）</td></tr>
+      <tr><td><strong>稳定性检验</strong>（扰动重跑）</td><td>同一工况改变种子雨型或初始水位重跑，指标波动幅度多大</td><td>结论对输入扰动的鲁棒性，防止把偶然当规律</td></tr>
     </tbody>
   </table>
   </div>
+
+  <p>综合评分需求（如汇报封面雷达图）可用 PCA 或加权合成 0–100 风险指数，但<strong>雷达图只用于"总体印象"，决策必须回到原始指标</strong>。</p>
 
   <h3>7.3 显著性之外的工程判断</h3>
   <p><strong>统计显著 ≠ 工程有效。</strong>每个结论必须同时给出四项：<strong>绝对改善量</strong>（m³、m、min）、<strong>相对改善率</strong>（%）、<strong>适用雨强区间</strong>、<strong>是否产生瓶颈转移</strong>。四项都通过，才建议作为决策依据。多工况重复检验时做 Holm/Bonferroni 校正。</p>
@@ -546,11 +566,13 @@ kpi_sys (scenario_id, metric_name, value, unit, source)                         
   <p>把管网抽象为有向图，补充三类结构量：<strong>上游累计汇水面积/节点数</strong>（服务范围）、<strong>到出水口的拓扑距离与下游剩余过流能力</strong>（下游是否构成约束）、<strong>扩容边际收益代理指标</strong>（用相邻工况间 BI 梯度近似，避免逐段重跑模型的高成本）。判读规则：</p>
   <div class="table-wrap">
   <table>
-    <thead><tr><th>模式</th><th>判据</th><th>治理策略</th></tr></thead>
+    <thead><tr><th>瓶颈类型</th><th>判据</th><th>治理策略</th></tr></thead>
     <tbody>
-      <tr><td>自身能力不足</td><td>BI 高 + 上游汇水面积大 + 下游通畅</td><td>优先扩容 / 增设调蓄</td></tr>
-      <tr><td>下游顶托</td><td>BI 高 + 下游段同样高 + 峰现时刻自下而上提前</td><td>优先治理下游或出水口</td></tr>
-      <tr><td>瓶颈转移</td><td>BI 高但仅在改造后出现</td><td>改造只是把问题搬了位置，需重新评估方案</td></tr>
+      <tr><td><strong>结构性瓶颈</strong>（自身能力不足）</td><td>所有降雨工况（含小雨）下 Capacity ≥ 1；BI 高 + 上游汇水面积大 + 下游通畅</td><td>多为管径不足、坡度反向，必须工程改造，优先扩容/增设调蓄</td></tr>
+      <tr><td><strong>能力型瓶颈</strong></td><td>仅在高重现期降雨下超载，小雨正常</td><td>属设计标准问题，结合内涝风险等级决定是否改造</td></tr>
+      <tr><td><strong>顶托传导型</strong>（下游顶托）</td><td>管段本身不超载，但下游瓶颈使其水头壅高（看 Node Head 时序）；或 BI 高 + 下游段同样高 + 峰现时刻自下而上提前</td><td>优先治理下游或出水口，单点改造本段无效</td></tr>
+      <tr><td><strong>瓶颈转移型</strong></td><td>BI 高但仅在改造后出现</td><td>改造只是把问题搬了位置，需重新评估方案</td></tr>
+      <tr><td><strong>改造验证型</strong></td><td>V0 超载、V1 恢复正常</td><td>标记"已打通"进入验证清单，<strong>重点核查是否向下游转嫁了新瓶颈</strong></td></tr>
     </tbody>
   </table>
   </div>
@@ -593,6 +615,24 @@ kpi_sys (scenario_id, metric_name, value, unit, source)                         
   <div class="callout">
     <span class="tag">说明：</span>若暂无造价数据，"改造效益"只能做技术效益，投资优先级与帕累托前沿暂缺，其余五套口径不受影响。
   </div>
+
+  <h3>9.1 表 D：内涝风险分级清单（节点 × 降雨矩阵，含业务动作）<span class="new-badge">新增</span></h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>节点</th><th class="num">5a 积水深度(m)</th><th class="num">10a 积水深度(m)</th><th class="num">20a 积水深度(m)</th><th>风险等级</th><th>建议业务动作</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">J-2031</td><td class="num">0.45</td><td class="num">0.82</td><td class="num">1.15</td><td><span class="pill bad">高</span></td><td>纳入改造二期 + 防汛布防点</td></tr>
+      <tr><td class="mono">J-1148</td><td class="num">0.12</td><td class="num">0.50</td><td class="num">0.88</td><td><span class="pill bad">高</span></td><td>重点布防，配置临时泵车</td></tr>
+      <tr><td class="mono">J-0907</td><td class="num">0</td><td class="num">0.31</td><td class="num">0.62</td><td><span class="pill bad">中</span></td><td>观察，列入汛前清疏名单</td></tr>
+      <tr><td class="mono">J-0455</td><td class="num">0</td><td class="num">0.10</td><td class="num">0.35</td><td><span class="pill ok">中</span></td><td>观察</td></tr>
+      <tr><td class="mono">J-0712</td><td class="num">0</td><td class="num">0</td><td class="num">0.18</td><td><span class="pill ok">低</span></td><td>常规巡查</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>分级规则示例：任一工况积水 &gt; 0.5 m 或积水时长 &gt; 2 h 判<strong>高</strong>；仅极端工况出现浅积水判<strong>中</strong>；其余为<strong>低</strong>。规则应与本地防汛应急预案口径对齐。</p>
+
+  <h3>9.2 成效指标卡的可回溯原则<span class="new-badge">新增</span></h3>
+  <p>汇报首页的成效指标卡（如"20 年一遇总溢流量削减 −44.6%"、"管网达标率提升 +12.5 pp"、"积水节点减少 8 个"）<strong>每个数字都必须能回溯到表 A 汇总表的对应单元格</strong>——指标卡只是表 A 行差值的排版，不允许出现汇总表之外的"孤儿数字"。</p>
 </section>
 
 <!-- ==================== 10 ==================== -->
@@ -659,7 +699,7 @@ kpi_sys (scenario_id, metric_name, value, unit, source)                         
 
 <footer>
   <div class="container">
-    <p>v2.0 整合版：在原方案（结果组织/KPI/统计表/六类图/统计方法）基础上，整合了外部团队方案的元素 ID 映射、雨峰对齐、工况登记层、拓扑归因、瓶颈迁移、交互项可估性设计、六套业务口径与交付模板。所有数值与图表均为结构性示例，实际结论以模拟数据为准。SWMM 结果表结构以 EPA SWMM 5.x 输出格式为准。</p>
+    <p>v3.0 整合版：在原方案（结果组织/KPI/统计表/图件/统计方法）基础上，先后整合两个外部团队方案——其一贡献了元素 ID 映射、雨峰对齐、工况登记层、拓扑归因、瓶颈迁移、交互项可估性设计；其二贡献了瓶颈四分类判读规则、帕累托排序、优先级四象限、内涝风险分级清单、成效指标卡可回溯原则与稳定性检验。所有数值与图表均为结构性示例，实际结论以模拟数据为准。SWMM 结果表结构以 EPA SWMM 5.x 输出格式为准。</p>
   </div>
 </footer>
 
