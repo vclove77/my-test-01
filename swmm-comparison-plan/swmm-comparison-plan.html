@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SWMM 多工况模拟结果对比分析方案</title>
+<title>SWMM 多版本 × 多降雨工况对比分析方案（v2.0 整合版）</title>
 <style>
   @font-face {
     font-family: 'ArsenalSC';
@@ -34,7 +34,6 @@
   }
   .container { max-width: 1020px; margin: 0 auto; padding: 0 24px; }
 
-  /* ---------- Header ---------- */
   header.masthead {
     background: var(--accent);
     color: #fff;
@@ -49,7 +48,6 @@
   header.masthead .subtitle { font-size: 1.05rem; opacity: 0.92; max-width: 46em; }
   header.masthead .meta { margin-top: 1.4rem; font-size: 0.85rem; opacity: 0.8; font-family: 'IBMPlexMono', monospace; }
 
-  /* ---------- Sections ---------- */
   section { margin: 3.5rem 0; }
   h2 {
     font-size: 1.5rem; font-weight: 700; margin: 0 0 1.2rem;
@@ -73,8 +71,11 @@
   .callout.warn .tag { color: var(--accent2); }
 
   code, .mono { font-family: 'IBMPlexMono', 'Courier New', monospace; font-size: 0.88em; background: var(--bg2); padding: 1px 5px; border-radius: 3px; }
+  pre.codeblock {
+    background: var(--ink); color: #dfe7ec; padding: 1rem 1.2rem; border-radius: 6px;
+    font-family: 'IBMPlexMono', monospace; font-size: 0.82rem; line-height: 1.6; overflow-x: auto;
+  }
 
-  /* ---------- Tables ---------- */
   .table-wrap { overflow-x: auto; overflow-y: auto; max-height: 600px; margin: 1.2rem 0; border: 1px solid var(--rule); border-radius: 6px; background: #fff; }
   table { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
   thead th {
@@ -90,13 +91,12 @@
   .pill.bad { background: var(--accent2); color: #fff; }
   .pill.ok { background: var(--accent); color: #fff; }
 
-  /* ---------- Cards & metrics ---------- */
-  .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin: 1.4rem 0; }
+  .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin: 1.4rem 0; }
   .metric { background: #fff; border: 1px solid var(--rule); border-radius: 8px; padding: 1rem 1.2rem; }
-  .metric .v { font-size: 1.7rem; font-weight: 700; color: var(--accent); font-family: 'ArsenalSC', sans-serif; }
+  .metric .v { font-size: 1.6rem; font-weight: 700; color: var(--accent); font-family: 'ArsenalSC', sans-serif; }
+  .metric .v em { font-style: normal; color: var(--accent2); }
   .metric .k { font-size: 0.85rem; color: var(--muted); margin-top: 0.2rem; }
 
-  /* ---------- Figures ---------- */
   .chart-figure { margin: 2.2rem 0; background: #fff; border: 1px solid var(--rule); border-radius: 8px; padding: 1.2rem 1.2rem 0.6rem; }
   .chart-figure figcaption { font-size: 0.95rem; font-weight: 700; color: var(--ink); margin-bottom: 0.2rem; }
   .chart-figure .note { font-size: 0.8rem; color: var(--muted); margin-bottom: 0.6rem; }
@@ -115,6 +115,8 @@
   .toc a { color: var(--accent); text-decoration: none; }
   .toc a:hover { text-decoration: underline; }
 
+  .new-badge { display: inline-block; background: var(--accent2); color: #fff; font-size: 0.7rem; font-weight: 700; padding: 0 6px; border-radius: 8px; vertical-align: middle; margin-left: 6px; letter-spacing: 0.05em; }
+
   footer { margin-top: 4rem; padding: 2rem 0 3rem; border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.85rem; }
 
   @media (max-width: 768px) {
@@ -124,7 +126,6 @@
   }
   @media print {
     .chart-figure, .diagram, .table-wrap { break-inside: avoid; }
-    section { break-before: auto; }
   }
 </style>
 </head>
@@ -132,184 +133,245 @@
 
 <header class="masthead">
   <div class="container">
-    <div class="kicker">SWMM Scenario Analysis Plan</div>
-    <h1>SWMM 多工况模拟结果对比分析方案<br>——"模型版本 × 降雨条件"矩阵式对比</h1>
-    <div class="subtitle">针对"多种降雨 × 改造前后多个管网版本"的批量模拟结果，基于 SWMM 结果文件的组织方式，建立从数据提取、指标体系、统计表与曲线图、统计检验到瓶颈识别与业务量化的完整分析框架。</div>
-    <div class="meta">适用范围：SWMM 5.x 批量模拟 · 排水管网瓶颈诊断 · 改造方案比选 ｜ 2026-12</div>
+    <div class="kicker">SWMM Scenario Analysis Plan · v2.0 整合版</div>
+    <h1>SWMM 多版本 × 多降雨工况对比分析方案</h1>
+    <div class="subtitle">SWMM 原生没有"工况"概念：一次运行 = 一个 .inp + 一份 .rpt + 一个 .out。"多版本 × 多降雨"的对比，本质是在 SWMM 之外建立 V×R 工况矩阵与统一数据底座，再把版本与降雨当作双因素试验的两个因子来分析。本版整合了外部团队方案的元素映射、雨峰对齐、拓扑归因与瓶颈迁移等方法。</div>
+    <div class="meta">适用：EPA SWMM 5.1 / 5.2 · 设计暴雨单事件与连续模拟 ｜ 2026-12</div>
   </div>
 </header>
 
 <main class="container">
 
 <div class="callout warn" style="margin-top:2rem">
-  <span class="tag">数据说明：</span>本方案中所有表格数值与图表均为<strong>结构性示例数据</strong>，用于展示分析产物的形态与读法；实际应用时用你的模拟结果替换即可，分析框架与代码流程不变。
+  <span class="tag">数据说明：</span>本方案中所有表格数值与图表均为<strong>结构性示例数据</strong>，用于展示分析产物的形态与读法；实际应用时用真实模拟结果替换即可，框架与代码流程不变。
 </div>
 
 <nav class="toc">
   <h2>目录</h2>
   <ol>
-    <li><a href="#s1">问题建模：工况矩阵与总体框架</a></li>
-    <li><a href="#s2">数据基础：SWMM 结果的组织方式</a></li>
-    <li><a href="#s3">分析数据集构建（Tidy 数据）</a></li>
-    <li><a href="#s4">KPI 指标体系与瓶颈判据</a></li>
+    <li><a href="#s1">总体框架与三个关键设计点</a></li>
+    <li><a href="#s2">SWMM 结果组织方式与对接</a></li>
+    <li><a href="#s3">数据底座：工况登记、元素映射与质控</a></li>
+    <li><a href="#s4">指标体系与关键指标定义</a></li>
     <li><a href="#s5">统计表设计</a></li>
-    <li><a href="#s6">曲线与图表设计</a></li>
-    <li><a href="#s7">数据统计方法</a></li>
-    <li><a href="#s8">瓶颈识别与业务量化分析</a></li>
-    <li><a href="#s9">实施工具链与流程</a></li>
+    <li><a href="#s6">图表体系（每张图只回答一个问题）</a></li>
+    <li><a href="#s7">统计分析与试验设计</a></li>
+    <li><a href="#s8">瓶颈识别四步法</a></li>
+    <li><a href="#s9">业务量化六套口径</a></li>
+    <li><a href="#s10">交付物、实施步骤与风险</a></li>
   </ol>
 </nav>
 
 <!-- ==================== 1 ==================== -->
 <section id="s1">
-  <h2><span class="no">01</span>问题建模：工况矩阵与总体框架</h2>
-  <p>你的试验本质是一个<strong>双因素全因子设计</strong>：因素 A 为<strong>模型版本</strong>（现状管网 V0、局部改造方案 V1、V2 …），因素 B 为<strong>降雨条件</strong>（不同重现期的设计暴雨、不同雨型、实测暴雨）。每个组合对应一次独立的 SWMM 运行，结果天然构成一个 <strong>V × R 工况矩阵</strong>：</p>
-  <ul>
-    <li><strong>纵向（固定降雨）</strong>：同一降雨下不同版本的对比 → 回答"改造有没有用、在哪起作用"；</li>
-    <li><strong>横向（固定版本）</strong>：同一版本下不同降雨的对比 → 回答"系统能扛到几重现期、临界降雨是多少"；</li>
-    <li><strong>交互（矩阵整体）</strong>：版本效果是否随降雨强度变化 → 回答"改造在小雨有用、暴雨失效，还是全频段有效"。</li>
-  </ul>
-  <p>由于 SWMM 是<strong>确定性模型</strong>（同一输入必得同一输出），工况间差异完全来自版本与降雨两个因素，这为配对比较和方差分析提供了干净的数据基础。</p>
+  <h2><span class="no">01</span>总体框架与三个关键设计点</h2>
+  <p>试验结构是<strong>双因素全因子设计</strong>：因素 A 为<strong>模型版本</strong>（现状 V0、改造方案 V1…Vk），因素 B 为<strong>降雨条件</strong>。降雨条件建议覆盖两个维度，这是保证后续统计模型可估的关键：</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>维度</th><th>建议取值</th><th>作用</th></tr></thead>
+    <tbody>
+      <tr><td>强度维</td><td>重现期 P = 2 / 5 / 10 / 20 / 50 年（或当地标准）</td><td>建立 P–KPI 响应曲线、求临界雨强与达标重现期</td></tr>
+      <tr><td>过程维</td><td>雨型（均匀 / 芝加哥 / 单峰 / 双峰）、峰位系数 r = 0.2 / 0.5 / 0.8、历时 60 / 120 / 180 min</td><td>检验改造效果对雨型的鲁棒性；<strong>同一 (V, P) 下的重复观测，使交互项可估计</strong>（见 §7.1）</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>分析沿三条线展开，共用同一套 KPI 数据底座，结论互相印证：<strong>瓶颈识别线</strong>（逐段诊断 → 指数 → 迁移）、<strong>统计推断线</strong>（双因素 → 交互 → 阈值）、<strong>业务量化线</strong>（内涝 / 达标 / 溢流 / 效益 / 调度 / 韧性）。</p>
+
+  <div class="callout warn">
+    <span class="tag">三个最容易翻车、也最关键的设计点：</span>
+    <ol style="margin:0.4rem 0 0">
+      <li><strong>元素 ID 映射</strong>：版本间管段/节点增删改名后必须映射到统一 <code>canonical_id</code>，否则"改造前后对比"在对象层面就是错的（§3.3）；</li>
+      <li><strong>时间轴按雨峰对齐</strong>：<code>t′ = t − t_peak</code>，否则不同雨型的过程线叠加会得出错误的"峰现延迟"（§3.5）；</li>
+      <li><strong>瓶颈判据用"超阈值时长占比"而非瞬时峰值</strong>，并用 V×R 交互效应判断改造是否只在特定雨强下有效（§4、§7）。</li>
+    </ol>
+  </div>
 
   <figure class="diagram">
     <pre class="mermaid">
-flowchart LR
-  subgraph S[工况定义层]
-    V[模型版本<br>V0 现状 / V1 改造A / V2 改造B]:::a
-    R[降雨条件<br>设计雨型 2/5/10/20/50a<br>+ 实测暴雨]:::b
-    V --> M[V×R 工况矩阵<br>每格一次 SWMM 运行]:::c
-    R --> M
-  end
-  subgraph D[数据层]
-    M --> RUN[批量运行<br>swmm5 CLI / pyswmm]
-    RUN --> OUT[.out 时间序列<br>+.rpt 汇总表]
-    OUT --> TDB[(Tidy 分析数据集<br>场景表/元件KPI表/时间序列表)]
-  end
-  subgraph A[分析层]
-    TDB --> T1[统计表<br>工况汇总/配对差异/瓶颈清单]
-    TDB --> T2[曲线图<br>热力图/过程线/频率曲线等]
-    TDB --> T3[统计方法<br>配对检验/ANOVA/聚类]
-    T1 --> BIZ[业务量化<br>内涝风险/改造效益/投资优先级]
-    T2 --> BIZ
-    T3 --> BN[瓶颈识别<br>瓶颈综合指数 BI]
-    BN --> BIZ
-  end
-  classDef a fill:#0b5e8c,color:#fff;
-  classDef b fill:#c4621a,color:#fff;
-  classDef c fill:#eaf0f3,color:#17242e;
+flowchart TD
+  A["工况矩阵 V × R<br/>scenario_id = (version, rain_id)"] --> B1[".inp<br/>版本参数差异清单"]
+  A --> B2[".rpt<br/>对象级汇总表"]
+  A --> B3[".out<br/>时间 × 对象 × 变量"]
+  B1 --> C["统一数据底座<br/>ts_long + kpi_obj + kpi_sys<br/>+ element_map 元素映射"]
+  B2 --> C
+  B3 --> C
+  C --> D1["瓶颈识别线<br/>逐段诊断 · BI 指数 · 拓扑归因 · 迁移"]
+  C --> D2["统计推断线<br/>双因素 · 交互 · 阈值 · 敏感性"]
+  C --> D3["业务量化线<br/>内涝 · 达标 · 溢流 · 效益 · 调度 · 韧性"]
+  D1 --> E["对比输出<br/>统计表 · 曲线 · 热力图 · 管网着色 · 看板"]
+  D2 --> E
+  D3 --> E
     </pre>
-    <figcaption>图 1-1 总体分析框架：工况矩阵 → 数据层 → 分析层 → 业务产出</figcaption>
+    <figcaption>图 1-1 总体框架：工况矩阵 → 数据底座 → 三条分析线 → 多形式输出</figcaption>
   </figure>
 </section>
 
 <!-- ==================== 2 ==================== -->
 <section id="s2">
-  <h2><span class="no">02</span>数据基础：SWMM 结果的组织方式</h2>
-  <p>每次 SWMM 运行产出两类结果文件，这是整个分析方案的数据底座：</p>
+  <h2><span class="no">02</span>SWMM 结果组织方式与对接</h2>
 
-  <h3>2.1 <code>.rpt</code> 报告文件 —— 面向"工况级汇总"的统计表</h3>
-  <p><code>.rpt</code> 是文本文件，内含 SWMM 已预计算好的<strong>极值与总量统计表</strong>，可直接解析为表格，支撑工况级对比：</p>
+  <h3>2.1 一次运行产生的文件</h3>
   <div class="table-wrap">
   <table>
-    <thead><tr><th>.rpt 中的表</th><th>粒度</th><th>关键字段</th><th>在本方案中的用途</th></tr></thead>
+    <thead><tr><th>文件</th><th>性质</th><th>承载信息</th><th>本方案用途</th></tr></thead>
     <tbody>
-      <tr><td>Node Flooding Summary</td><td>节点 × 工况</td><td>溢流总时长、最大溢流流量、总溢流体积、最大积水深度</td><td>内涝点清单、系统总溢流量、溢流节点数</td></tr>
-      <tr><td>Conduit Surcharge Summary</td><td>管段 × 工况</td><td>两端均满时长、仅上游满时长、管顶以上超高时长、满载时长占比</td><td><strong>瓶颈诊断核心表</strong>：超载历时、压力流状态</td></tr>
-      <tr><td>Link Flow Summary</td><td>管段 × 工况</td><td>最大流量、发生时刻、最大流速、最大 Q/Qfull、最大 d/D</td><td>充满度/能力利用率排名、瓶颈分级</td></tr>
-      <tr><td>Node Depth Summary</td><td>节点 × 工况</td><td>最大水深、最大水头、发生时刻</td><td>检查井顶托风险、HGL 分析</td></tr>
-      <tr><td>Outfall Loading Summary</td><td>排口 × 工况</td><td>排放频次、平均/最大流量、总排放量</td><td>排口能力与系统排放校核</td></tr>
-      <tr><td>Subcatchment Runoff Summary</td><td>子汇水区 × 工况</td><td>径流总量、径流系数、峰值径流</td><td>降雨-径流一致性校核</td></tr>
-      <tr><td>Continuity Error / Time Step 统计</td><td>工况级</td><td>径流/演算连续误差、最小时间步长</td><td><strong>质量门禁</strong>：误差超标的工况整行剔除</td></tr>
+      <tr><td class="mono">.inp</td><td>文本输入</td><td>拓扑、参数、降雨时间序列、报告设置</td><td><strong>版本差异清单、元素 ID 映射</strong>（对比两个 .inp 得到 change_log）</td></tr>
+      <tr><td class="mono">.rpt</td><td>文本报告</td><td>对象级汇总表、连续性误差、时间步统计</td><td>对象 KPI 表、结果质控（快速筛选对象）</td></tr>
+      <tr><td class="mono">.out</td><td>二进制时序</td><td>时间步 × 对象 × 变量 的连续过程</td><td>时序长表、过程线、<strong>历时占比/滞后/超越概率</strong>（.rpt 给不了的）</td></tr>
+      <tr><td class="mono">.hsf</td><td>热启动（可选）</td><td>初始状态</td><td>连续模拟一致性检查</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p><code>.rpt</code> 是<strong>静态汇总</strong>（每对象一行，峰值/累计/时长），<code>.out</code> 是<strong>动态过程</strong>（按报告步长逐时刻记录）。二者互补：先用 .rpt 快速筛选候选对象，再用 .out 算时长占比与滞后。</p>
+
+  <h3>2.2 <code>.rpt</code> 主要汇总表（对比分析直接取用）</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>汇总表</th><th>关键字段</th><th>用途</th></tr></thead>
+    <tbody>
+      <tr><td>Node Flooding Summary</td><td>积水次数、最大积水速率、总积水体积、积水时长</td><td>内涝点清单、系统总溢流量</td></tr>
+      <tr><td>Node Depth / Surcharge Summary</td><td>最大水深、水头、超载次数、超载高度与时长</td><td>检查井顶托风险、壅水分析</td></tr>
+      <tr><td>Link Flow Summary</td><td>峰值流量、峰值/满流比、最大流速、发生时刻</td><td>充满度排名、瓶颈初筛</td></tr>
+      <tr><td>Conduit / Link Surcharge Summary</td><td>满流与承压时段、两端超载时长</td><td><strong>瓶颈诊断核心表</strong></td></tr>
+      <tr><td>Link Flow Classification</td><td>各流态（亚临界/临界/超临界、满流）时间占比</td><td>流态结构性诊断</td></tr>
+      <tr><td>Subcatchment Runoff Summary</td><td>总降雨、损失、总径流、径流系数、峰值径流</td><td>降雨-径流一致性校核、解释版本差异来源</td></tr>
+      <tr><td>Storage / Pumping / LID Summary</td><td>调蓄利用率、泵启停、LID 出流与溢流</td><td>运行调度业务口径</td></tr>
+      <tr><td>Outfall Loading Summary</td><td>排口流量、体积、污染物负荷</td><td>排放校核、溢流污染口径</td></tr>
+      <tr><td>Continuity（Runoff/Routing/Quality）</td><td>各项水量与污染物连续性误差</td><td><strong>质量门禁</strong></td></tr>
+      <tr><td>Time Step Critical Elements</td><td>控制时间步的对象</td><td>数值稳定性排查</td></tr>
     </tbody>
   </table>
   </div>
 
-  <h3>2.2 <code>.out</code> 二进制文件 —— 面向"过程级分析"的时间序列库</h3>
-  <p><code>.out</code> 按统一报告步长存储<strong>所有元件的全过程时间序列</strong>，需用 <code>swmm-toolkit</code>（官方接口）或 <code>pyswmm</code> 按对象类型提取：</p>
-  <div class="table-wrap">
-  <table>
-    <thead><tr><th>对象类型</th><th>可提取变量</th><th>支撑的分析</th></tr></thead>
-    <tbody>
-      <tr><td>节点 Node</td><td>水深、水头、横向入流、总入流、<strong>溢流（Flooding）</strong>、蓄水体积</td><td>积水过程线、溢流起止时刻、HGL 纵断面</td></tr>
-      <tr><td>管段 Link</td><td>流量、流速、水深、<strong>充满度（Capacity = q/qfull）</strong></td><td>超载过程、超载历时曲线、瓶颈定位</td></tr>
-      <tr><td>子汇水区</td><td>降雨、径流、入渗</td><td>降雨-响应关系、径流系数分析</td></tr>
-      <tr><td>系统 System</td><td>总径流、总溢流、总蓄水量、总排放量等</td><td>系统级 KPI 过程线、水量平衡</td></tr>
-    </tbody>
-  </table>
-  </div>
-
+  <h3>2.3 <code>.out</code> 二进制时序结构</h3>
+  <p>文件头记录版本号、单位制、对象数量、报告起止时间与步长；随后每个报告时间步按固定顺序存放：</p>
+  <pre class="codeblock">[ 8 字节日期时间 ]
+[ 系统级变量 ]      降雨、蒸发/下渗损失、总径流、总侧向入流、漫流损失、出水口总流量、系统蓄量…
+[ 子汇水区 × Nsub ] 降雨、下渗、径流率、污染物冲刷浓度…
+[ 节点 × Nnode ]    水深、水头、蓄量、侧向入流、总入流、地表积水(Flooding)…
+[ 管段 × Nlink ]    流量、水深、流速、体积、充满度/能力比(q/qfull)…</pre>
   <div class="callout">
-    <span class="tag">工程要点：</span>
-    ① 批量运行时务必统一 <strong>报告步长与模拟时长</strong>，否则时间序列无法对齐；
-    ② 先做<strong>连续误差筛查</strong>（建议径流与演算误差均 &lt; 5%），不合格工况不进入对比；
-    ③ 用 <code>swmm-toolkit</code> 的 <code>OutputReader</code> 可将 .out 直接读出为 pandas DataFrame，避免解析二进制。
+    <span class="tag">解析要点：</span>
+    ① SWMM 5.2 相比 5.1 增加了部分变量，<strong>以文件头声明的变量个数为准，不要硬编码数组长度</strong>；
+    ② 推荐 <code>swmm-toolkit</code>（EPA 官方 API）/ <code>pyswmm</code> Output 接口直接读 .out；<code>swmmio</code> 适合把 .rpt 汇总表与 .inp 属性表关联做版本 diff；
+    ③ 无编程环境时可用 GUI 批量导出 CSV 兜底，但只能拿到汇总层，做不了历时分析。
   </div>
 </section>
 
 <!-- ==================== 3 ==================== -->
 <section id="s3">
-  <h2><span class="no">03</span>分析数据集构建（Tidy 数据）</h2>
-  <p>把所有工况的结果整合成<strong>三张 tidy 长表</strong>，后续所有统计表、图、检验都从这三张表用透视/分组聚合生成，保证"单一数据源"：</p>
-  <h3>3.1 场景元数据表（一行 = 一个工况）</h3>
+  <h2><span class="no">03</span>数据底座：工况登记、元素映射与质控<span class="new-badge">整合增强</span></h2>
+  <p>SWMM 没有原生场景管理器——改管网要另存 .inp，换降雨要改时间序列，每次运行覆盖同名结果。<strong>多工况的组织责任在 SWMM 之外</strong>，所有下游分析只认 <code>scenario_id</code>，不认文件名。</p>
+
+  <h3>3.1 目录与命名规范</h3>
+  <pre class="codeblock">project/
+├── inp/      V0.inp  V1.inp  V2.inp
+├── rain/     P02_r05.dat  P05_r05.dat …        # 雨量时间序列
+├── runs/     {version}__{rain_id}/  {model.inp, model.rpt, model.out}
+├── meta/     scenarios.csv  element_map.csv  change_log.csv
+└── output/   tables/  figures/  report/  dashboard/</pre>
+  <p>命名规则 <code>{version}__{rain_id}</code>，<code>rain_id</code> 显式携带重现期与峰位系数（如 <code>P20_r05</code>），避免同名覆盖。</p>
+
+  <h3>3.2 工况登记表 <code>scenarios.csv</code>（一行 = 一个工况）</h3>
   <div class="table-wrap">
   <table>
-    <thead><tr><th>scenario_id</th><th>版本 version</th><th>降雨 storm</th><th class="num">重现期(年)</th><th class="num">历时(h)</th><th class="num">雨峰位置 r</th><th class="num">总雨量(mm)</th><th class="num">峰强(mm/h)</th><th class="num">演算连续误差(%)</th><th>质量</th></tr></thead>
+    <thead><tr><th>scenario_id</th><th>version</th><th>rain_id</th><th class="num">P(年)</th><th>雨型</th><th class="num">r</th><th class="num">总雨量(mm)</th><th class="num">连续误差(%)</th><th>qc_flag</th></tr></thead>
     <tbody>
-      <tr><td class="mono">V0-R05</td><td>V0 现状</td><td>芝加哥 5a/2h</td><td class="num">5</td><td class="num">2</td><td class="num">0.4</td><td class="num">52.3</td><td class="num">61.0</td><td class="num">0.8</td><td><span class="pill ok">通过</span></td></tr>
-      <tr><td class="mono">V0-R20</td><td>V0 现状</td><td>芝加哥 20a/2h</td><td class="num">20</td><td class="num">2</td><td class="num">0.4</td><td class="num">78.6</td><td class="num">96.4</td><td class="num">1.1</td><td><span class="pill ok">通过</span></td></tr>
-      <tr><td class="mono">V1-R20</td><td>V1 改造A</td><td>芝加哥 20a/2h</td><td class="num">20</td><td class="num">2</td><td class="num">0.4</td><td class="num">78.6</td><td class="num">96.4</td><td class="num">0.9</td><td><span class="pill ok">通过</span></td></tr>
-      <tr><td class="mono">V1-RM1</td><td>V1 改造A</td><td>实测 2023-07 暴雨</td><td class="num">≈30</td><td class="num">6</td><td class="num">—</td><td class="num">96.2</td><td class="num">74.5</td><td class="num">1.4</td><td><span class="pill ok">通过</span></td></tr>
+      <tr><td class="mono">V0__P05_r04</td><td>V0 现状</td><td>芝加哥 5a/2h</td><td class="num">5</td><td>芝加哥</td><td class="num">0.4</td><td class="num">52.3</td><td class="num">0.8</td><td><span class="pill ok">纳入</span></td></tr>
+      <tr><td class="mono">V0__P20_r04</td><td>V0 现状</td><td>芝加哥 20a/2h</td><td class="num">20</td><td>芝加哥</td><td class="num">0.4</td><td class="num">78.6</td><td class="num">1.1</td><td><span class="pill ok">纳入</span></td></tr>
+      <tr><td class="mono">V1__P20_r04</td><td>V1 改造A</td><td>芝加哥 20a/2h</td><td class="num">20</td><td>芝加哥</td><td class="num">0.4</td><td class="num">78.6</td><td class="num">0.9</td><td><span class="pill ok">纳入</span></td></tr>
+      <tr><td class="mono">V1__P20_r08</td><td>V1 改造A</td><td>芝加哥 20a/2h 后峰</td><td class="num">20</td><td>芝加哥</td><td class="num">0.8</td><td class="num">78.6</td><td class="num">1.0</td><td><span class="pill ok">纳入</span></td></tr>
+      <tr><td class="mono">V2__P20_r04</td><td>V2 改造B</td><td>芝加哥 20a/2h</td><td class="num">20</td><td>芝加哥</td><td class="num">0.4</td><td class="num">78.6</td><td class="num">11.6</td><td><span class="pill bad">剔除</span></td></tr>
     </tbody>
   </table>
   </div>
-  <h3>3.2 元件 KPI 长表（一行 = 工况 × 元件 × 指标）</h3>
-  <p>字段：<code>scenario_id, element_type, element_id, kpi, value</code>。例如 <code>(V1-R20, conduit, C1023, surcharge_hours, 1.83)</code>。长表格式使"按版本分组、按降雨切片、按元件排名"都退化为一次 groupby。</p>
-  <h3>3.3 时间序列表（一行 = 工况 × 元件 × 时刻）</h3>
-  <p>只保留<strong>关键断面/节点</strong>（排口、主干管、历史内涝点、改造管段上下游）以控制体量；字段：<code>scenario_id, element_id, time, variable, value</code>。</p>
+  <p>表内还应记录 <code>inp/rpt/out 路径、报告步长、模拟时段、change_tag</code>（关联改造清单）。同一 (V, P) 下不同 r 的工况（如上表第 3、4 行）构成<strong>重复观测</strong>。</p>
+
+  <h3>3.3 元素 ID 映射与版本 diff <code>element_map.csv</code><span class="new-badge">新增</span></h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>canonical_id</th><th>version</th><th>local_id</th><th>类型</th><th>status</th><th>changed_params</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">C_1023</td><td>V0 / V1</td><td>C1023 / C1023</td><td>conduit</td><td>modified</td><td>管径 DN1200→DN1500</td></tr>
+      <tr><td class="mono">C_0871</td><td>V0 / V1</td><td>C0871 / C871A</td><td>conduit</td><td>modified（改名）</td><td>坡度 0.001→0.002</td></tr>
+      <tr><td class="mono">ST_0001</td><td>V1</td><td>ST1</td><td>storage</td><td>added</td><td>新增调蓄 5000 m³</td></tr>
+      <tr><td class="mono">C_0330</td><td>V0 / V1</td><td>C0330 / C0330</td><td>conduit</td><td>unchanged</td><td>—</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>以 V0 为准建立跨版本统一 <code>canonical_id</code>，新增对象另行编号。<strong>改造范围之外的对象也要保留映射</strong>——这才能区分"改造直接影响的管段"和"因水流重分配而间接受影响的管段"，是"局部改造正确归因"的前提。</p>
+
+  <h3>3.4 三张标准表</h3>
+  <pre class="codeblock">ts_long (scenario_id, element_type, canonical_id, t_abs, t_rel, variable, value, unit)   # 来自 .out
+kpi_obj (scenario_id, element_type, canonical_id, metric_name, value, unit, source)      # .rpt + ts_long 派生
+kpi_sys (scenario_id, metric_name, value, unit, source)                                   # 系统级，统计模型因变量主表</pre>
+  <p><code>ts_long</code> 是唯一能做历时/滞后/超越概率分析的数据源；<code>t_rel</code> 即雨峰对齐时间 <code>t′</code>。</p>
+
+  <h3>3.5 时间轴对齐与质控</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>检查项</th><th>判据</th></tr></thead>
+    <tbody>
+      <tr><td>连续性误差</td><td>经验判据：&lt; 5% 可用；&gt; 10% 剔除并排查（工程经验值，非软件硬性规定）</td></tr>
+      <tr><td>时间轴对齐</td><td><strong>统一折算为相对雨峰时间 t′ = t − t_peak</strong>；报告步长不一致时先重采样到统一步长</td></tr>
+      <tr><td>对象一致性</td><td>各工况元素集合按 element_map 对齐，新增/删除对象单独标注</td></tr>
+      <tr><td>峰值可比性</td><td>统一单位制（CMS/LPS）、统一时区与起始时刻</td></tr>
+      <tr><td>数值稳定性</td><td>检查 Time Step Critical Elements，关键时间步对象在版本间异常变化需复核</td></tr>
+      <tr><td>可复现性</td><td>每个工况保留 .inp 与雨量文件副本，确保结果可重跑</td></tr>
+    </tbody>
+  </table>
+  </div>
 </section>
 
 <!-- ==================== 4 ==================== -->
 <section id="s4">
-  <h2><span class="no">04</span>KPI 指标体系与瓶颈判据</h2>
-  <p>按"系统—节点—管段"三层定义指标，<strong>管段层的超载类指标是瓶颈识别的核心</strong>：</p>
+  <h2><span class="no">04</span>指标体系与关键指标定义</h2>
+  <h3>4.1 分层指标</h3>
   <div class="table-wrap">
   <table>
-    <thead><tr><th>层级</th><th>指标</th><th>符号/定义</th><th>瓶颈/风险判据（示例阈值，按当地标准调整）</th></tr></thead>
+    <thead><tr><th>对象</th><th>指标（主要来自 .out 时序）</th><th>判据用途</th></tr></thead>
     <tbody>
-      <tr><td rowspan="3">系统级</td><td>总溢流量</td><td>Σ 各节点 Flooding 体积</td><td>用于工况间相对比较与削减率计算</td></tr>
-      <tr><td>溢流节点数</td><td>Flooding &gt; 0 的节点计数</td><td>内涝点数量控制目标</td></tr>
-      <tr><td>排放总量/径流总量</td><td>水量平衡比</td><td>校核模型水量守恒</td></tr>
-      <tr><td rowspan="3">节点级</td><td>溢流体积 / 溢流历时</td><td>Node Flooding Summary</td><td>溢流体积 &gt; 阈值 或 历时 &gt; 30 min → 内涝点</td></tr>
-      <tr><td>最大积水深度</td><td>Max Ponded Depth</td><td>&gt; 15 cm（或地方标准）→ 积水风险点</td></tr>
-      <tr><td>最大水头 vs 地面高程</td><td>HGL − Rim</td><td>&gt; 0 即顶托/冒溢</td></tr>
-      <tr><td rowspan="4">管段级</td><td><strong>最大充满度</strong></td><td>max(q/qfull)</td><td>≥ 1.0 出现满管压力流；0.8–1.0 为高负荷预警</td></tr>
-      <tr><td><strong>超载历时</strong></td><td>surcharge_hours（两端均满时长）</td><td>&gt; 设计重现期允许值 → 瓶颈管段</td></tr>
-      <tr><td>最大流速</td><td>max|v|</td><td>&gt; 自净流速上限 → 冲刷；&lt; 下限 → 淤积倾向</td></tr>
-      <tr><td>满流时间占比</td><td>t(q=qfull)/总时长</td><td>长期高占比 → 结构性容量不足</td></tr>
+      <tr><td>管段</td><td>充满度 q/qfull、<strong>超载时长占比</strong>、峰值流速、低于自净流速时长、倒灌/双向流时长、峰现延迟</td><td>能力不足 / 淤积 / 下游顶托</td></tr>
+      <tr><td>节点</td><td>最大水深、超警戒水深时长、积水体积与时长、壅水到达时刻、超载次数</td><td>内涝风险、溯源</td></tr>
+      <tr><td>系统</td><td>总溢流体积、出水口峰值流量、积水点数、峰值时刻、总产流量</td><td>版本总体效果</td></tr>
+      <tr><td>子汇水区</td><td>径流量、下渗量、产流峰值、径流系数</td><td>解释版本差异来源</td></tr>
+      <tr><td>设施</td><td>泵运行时长/启停次数、调蓄池利用率与最大蓄量、LID 溢流量</td><td>运行调度分析</td></tr>
     </tbody>
   </table>
   </div>
   <div class="callout">
-    <span class="tag">瓶颈的本质：</span>瓶颈管段 = <strong>下游有能力、自身先满、并导致上游节点溢流</strong>的管段。判定时要结合 .rpt 的 Conduit Surcharge Summary（它先满、满多久）与 .out 的节点 Flooding（它满了之后谁遭殃），两者缺一不可。
+    <span class="tag">核心原则：</span>判断瓶颈用<strong>"超过阈值的时间占比"</strong>，不用瞬时峰值——单个尖峰容易误判，尤其在报告步长较粗时。阈值建议（按当地规范调整）：q/qfull &gt; 1 判满流超载；积水深度 &gt; 15 cm 判内涝风险；流速 &lt; 0.6 m/s 判自净不足，&gt; 规范上限判冲刷风险。
+  </div>
+
+  <h3>4.2 关键指标定义</h3>
+  <div class="formula">
+超载时长占比   Tᵢ = ΣΔt·I(surchargeᵢ(t)) / T_total<br>
+峰值充满度     Fᵢ = max_t( dᵢ(t)/Dᵢ )  或  max_t( Qᵢ(t)/Q_full,i )<br>
+上游归因溢流占比 Uᵢ = V_flood(upstream_of_i) / V_flood,total<br>
+汇水面积权重   Aᵢ = A_up,i / A_total<br>
+削峰率        η_Q = (Qp,V0 − Qp,V1)/Qp,V0 × 100%<br>
+溢流削减率     η_V = (Vf,V0 − Vf,V1)/Vf,V0 × 100%<br>
+峰现延迟      Δt_p = t_peak,V1 − t_peak,V0   （必须在 t′ 坐标系下计算）<br>
+弹性系数      E = (ΔK/K) / (ΔP/P)
   </div>
 </section>
 
 <!-- ==================== 5 ==================== -->
 <section id="s5">
   <h2><span class="no">05</span>统计表设计</h2>
-  <p>三类统计表覆盖"全景 → 差异 → 清单"三个层次，均由 §3 的长表透视生成。</p>
+  <p>三类统计表覆盖"全景 → 差异 → 清单"三个层次，均由 §3 三张标准表透视生成。</p>
 
   <h3>5.1 表 A：工况矩阵 × 系统级 KPI 汇总表（全景总览）</h3>
   <div class="table-wrap">
   <table>
-    <thead><tr><th>工况</th><th class="num">总溢流量(m³)</th><th class="num">溢流节点数</th><th class="num">超载管段数</th><th class="num">最长超载历时(h)</th><th class="num">排口总排放(m³)</th><th class="num">连续误差(%)</th></tr></thead>
+    <thead><tr><th>工况</th><th class="num">总溢流量(m³)</th><th class="num">溢流节点数</th><th class="num">超载管段数</th><th class="num">最长超载历时(h)</th><th class="num">排口峰值(m³/s)</th><th class="num">连续误差(%)</th></tr></thead>
     <tbody>
-      <tr><td class="mono">V0 × 5a</td><td class="num">1,260</td><td class="num">6</td><td class="num">9</td><td class="num">0.8</td><td class="num">48,300</td><td class="num">0.8</td></tr>
-      <tr><td class="mono">V0 × 20a</td><td class="num">6,850</td><td class="num">21</td><td class="num">23</td><td class="num">2.4</td><td class="num">61,700</td><td class="num">1.1</td></tr>
-      <tr><td class="mono">V0 × 50a</td><td class="num">14,320</td><td class="num">38</td><td class="num">31</td><td class="num">3.6</td><td class="num">68,900</td><td class="num">1.3</td></tr>
-      <tr><td class="mono">V1 × 5a</td><td class="num">180</td><td class="num">1</td><td class="num">3</td><td class="num">0.4</td><td class="num">49,100</td><td class="num">0.7</td></tr>
-      <tr><td class="mono">V1 × 20a</td><td class="num">2,940</td><td class="num">9</td><td class="num">11</td><td class="num">1.6</td><td class="num">64,200</td><td class="num">0.9</td></tr>
-      <tr><td class="mono">V1 × 50a</td><td class="num">9,510</td><td class="num">26</td><td class="num">22</td><td class="num">3.1</td><td class="num">70,500</td><td class="num">1.2</td></tr>
+      <tr><td class="mono">V0 × 5a</td><td class="num">1,260</td><td class="num">6</td><td class="num">9</td><td class="num">0.8</td><td class="num">4.21</td><td class="num">0.8</td></tr>
+      <tr><td class="mono">V0 × 20a</td><td class="num">6,850</td><td class="num">21</td><td class="num">23</td><td class="num">2.4</td><td class="num">5.87</td><td class="num">1.1</td></tr>
+      <tr><td class="mono">V0 × 50a</td><td class="num">14,320</td><td class="num">38</td><td class="num">31</td><td class="num">3.6</td><td class="num">6.92</td><td class="num">1.3</td></tr>
+      <tr><td class="mono">V1 × 5a</td><td class="num">180</td><td class="num">1</td><td class="num">3</td><td class="num">0.4</td><td class="num">4.55</td><td class="num">0.7</td></tr>
+      <tr><td class="mono">V1 × 20a</td><td class="num">2,940</td><td class="num">9</td><td class="num">11</td><td class="num">1.6</td><td class="num">6.31</td><td class="num">0.9</td></tr>
+      <tr><td class="mono">V1 × 50a</td><td class="num">9,510</td><td class="num">26</td><td class="num">22</td><td class="num">3.1</td><td class="num">7.18</td><td class="num">1.2</td></tr>
     </tbody>
   </table>
   </div>
@@ -317,164 +379,287 @@ flowchart LR
   <h3>5.2 表 B：配对差异表（同降雨、版本相减，直接回答"改造效果"）</h3>
   <div class="table-wrap">
   <table>
-    <thead><tr><th>降雨</th><th class="num">Δ总溢流量(m³)</th><th class="num">削减率(%)</th><th class="num">Δ溢流节点数</th><th class="num">Δ超载管段数</th><th>显著性(p)</th><th>结论</th></tr></thead>
+    <thead><tr><th>降雨</th><th class="num">Δ总溢流量(m³)</th><th class="num">溢流削减率 η_V</th><th class="num">削峰率 η_Q</th><th class="num">峰现延迟(min)</th><th class="num">Δ溢流节点数</th><th>显著性(p)</th><th>结论</th></tr></thead>
     <tbody>
-      <tr><td>5a/2h</td><td class="num">−1,080</td><td class="num">−85.7</td><td class="num">−5</td><td class="num">−6</td><td class="num">0.004</td><td>显著改善</td></tr>
-      <tr><td>20a/2h</td><td class="num">−3,910</td><td class="num">−57.1</td><td class="num">−12</td><td class="num">−12</td><td class="num">0.011</td><td>显著改善</td></tr>
-      <tr><td>50a/2h</td><td class="num">−4,810</td><td class="num">−33.6</td><td class="num">−12</td><td class="num">−9</td><td class="num">0.028</td><td>改善但效益衰减</td></tr>
+      <tr><td>5a/2h</td><td class="num">−1,080</td><td class="num">−85.7%</td><td class="num">—</td><td class="num">—</td><td class="num">−5</td><td class="num">0.004</td><td>显著改善</td></tr>
+      <tr><td>20a/2h</td><td class="num">−3,910</td><td class="num">−57.1%</td><td class="num">+7.5%</td><td class="num">+12</td><td class="num">−12</td><td class="num">0.011</td><td>显著改善</td></tr>
+      <tr><td>50a/2h</td><td class="num">−4,810</td><td class="num">−33.6%</td><td class="num">+3.7%</td><td class="num">+6</td><td class="num">−12</td><td class="num">0.028</td><td>改善但效益衰减</td></tr>
     </tbody>
   </table>
   </div>
-  <p>配对差以<strong>同一降雨</strong>为配对条件（消除降雨差异），是全部分析里最有说服力的一类表；p 值来自 §7 的配对检验（以节点/管段为样本单元）。<strong>"削减率随重现期增大而衰减"</strong>这一行模式，是判断改造方案适用边界的关键证据。</p>
+  <p>配对差以<strong>同一降雨</strong>为配对条件（消除降雨差异），是全部分析里最有说服力的一类表。<strong>"削减率随重现期增大而衰减"这一行模式，是判断改造方案适用边界的关键证据。</strong></p>
 
   <h3>5.3 表 C：瓶颈管段清单表（供决策直接取用）</h3>
   <div class="table-wrap">
   <table>
-    <thead><tr><th>排名</th><th>管段</th><th class="num">瓶颈指数 BI</th><th class="num">max q/qfull</th><th class="num">超载历时(h)</th><th>致涝关联节点</th><th>失效起始重现期</th><th>分级</th></tr></thead>
+    <thead><tr><th>排名</th><th>管段</th><th class="num">BI</th><th class="num">max q/qfull</th><th class="num">超载时长占比</th><th>致涝关联节点</th><th class="num">临界重现期 P_cr(年)</th><th>归因</th><th>分级</th></tr></thead>
     <tbody>
-      <tr><td>1</td><td class="mono">C1023（主干管）</td><td class="num">0.91</td><td class="num">1.00</td><td class="num">2.4</td><td>J208/J209/J215</td><td>5a</td><td><span class="pill bad">Ⅰ级</span></td></tr>
-      <tr><td>2</td><td class="mono">C0871</td><td class="num">0.74</td><td class="num">1.00</td><td class="num">1.9</td><td>J176</td><td>10a</td><td><span class="pill bad">Ⅰ级</span></td></tr>
-      <tr><td>3</td><td class="mono">C0455</td><td class="num">0.58</td><td class="num">0.97</td><td class="num">1.2</td><td>—</td><td>20a</td><td><span class="pill bad">Ⅱ级</span></td></tr>
-      <tr><td>4</td><td class="mono">C0330</td><td class="num">0.41</td><td class="num">0.89</td><td class="num">0.7</td><td>—</td><td>50a</td><td><span class="pill ok">Ⅲ级</span></td></tr>
+      <tr><td>1</td><td class="mono">C1023（主干管）</td><td class="num">0.91</td><td class="num">1.00</td><td class="num">38%</td><td>J208/J209/J215</td><td class="num">5</td><td>自身能力不足</td><td><span class="pill bad">A级</span></td></tr>
+      <tr><td>2</td><td class="mono">C0871</td><td class="num">0.74</td><td class="num">1.00</td><td class="num">29%</td><td>J176</td><td class="num">10</td><td>自身能力不足</td><td><span class="pill bad">A级</span></td></tr>
+      <tr><td>3</td><td class="mono">C0455</td><td class="num">0.58</td><td class="num">0.97</td><td class="num">21%</td><td>—</td><td class="num">20</td><td>下游顶托</td><td><span class="pill bad">B级</span></td></tr>
+      <tr><td>4</td><td class="mono">C0330</td><td class="num">0.41</td><td class="num">0.89</td><td class="num">12%</td><td>—</td><td class="num">50</td><td>瓶颈转移（V1 新增）</td><td><span class="pill ok">C级</span></td></tr>
     </tbody>
   </table>
   </div>
-  <p>"失效起始重现期"指该管段 max q/qfull 首次达到 1.0 的降雨工况——从工况矩阵横向扫描即可得到，<strong>它把"瓶颈"从定性描述变成了可排序、可考核的量化清单</strong>。</p>
+  <p>相比 v1.0，表 C 新增三列：<strong>超载时长占比</strong>（替代瞬时峰值）、<strong>归因</strong>（自身不足 / 下游顶托 / 瓶颈转移，来自 §8.3 拓扑分析）、<strong>临界重现期 P_cr</strong>（跨工况扫描首次超载的 P）。</p>
 </section>
 
 <!-- ==================== 6 ==================== -->
 <section id="s6">
-  <h2><span class="no">06</span>曲线与图表设计</h2>
-  <p>六类图各司其职，全部可用 ECharts/Python 批量出图（每工况一张或叠加一张）。以下图形与数值为示意。</p>
+  <h2><span class="no">06</span>图表体系（每张图只回答一个问题）</h2>
 
-  <h3>6.1 工况矩阵热力图 —— 一屏看全所有组合</h3>
+  <h3>6.1 决策看板指标卡 —— 30 秒讲清结论</h3>
+  <div class="metric-grid">
+    <div class="metric"><div class="v">14 → <em>6</em> 段</div><div class="k">瓶颈管段数（BI ≥ 0.7），V0 → V1</div></div>
+    <div class="metric"><div class="v">−52%</div><div class="k">50 年一遇工况总溢流削减率</div></div>
+    <div class="metric"><div class="v">2 → <em>10</em> 年</div><div class="k">系统达标重现期提升</div></div>
+  </div>
+
+  <h3>6.2 P–V 阈值曲线 —— 系统能扛到几年一遇</h3>
   <figure class="chart-figure">
-    <figcaption>图 6-1 版本 × 降雨 → 系统总溢流量热力图（m³，示意数据）</figcaption>
-    <div class="note">行=模型版本，列=降雨重现期。用于快速定位"哪个版本在哪个降雨等级开始恶化"，单元格可直接替换为溢流节点数、超载管段数等任意 KPI。</div>
+    <figcaption>图 6-1 重现期–溢流体积曲线（各版本叠加 + 规范允许值横线，示意数据）</figcaption>
+    <div class="note">与阈值横线的交点即"系统达标重现期"；曲线突变点提示性能拐点。数据源 kpi_sys，是临界分析的主图。</div>
+    <div id="chart-pv" style="width:100%;min-height:380px"></div>
+  </figure>
+
+  <h3>6.3 工况矩阵热力图 —— 一屏看全所有组合</h3>
+  <figure class="chart-figure">
+    <figcaption>图 6-2 版本 × 降雨 → 系统总溢流量热力图（m³，示意数据）</figcaption>
+    <div class="note">快速定位"哪个版本在哪个降雨等级开始恶化"，单元格 KPI 可切换为溢流节点数、超载管段数等。</div>
     <div id="chart-heatmap" style="width:100%;min-height:320px"></div>
   </figure>
 
-  <h3>6.2 关键节点过程线对比 —— 看"何时、多久、多深"</h3>
+  <h3>6.4 过程线对比 + 差分曲线 —— 看"何时生效、何时反噬"</h3>
   <figure class="chart-figure">
-    <figcaption>图 6-2 典型内涝节点 J208 积水深度过程线（20a 降雨，改造前后，示意数据）</figcaption>
-    <div class="note">同图叠加同降雨下两版本的水深/溢流过程，可读：起涝时刻提前或推迟、峰值削减、退水加快。数据源为 .out 节点时间序列。</div>
+    <figcaption>图 6-3 典型内涝点 J208 积水深度过程线（t′ 雨峰对齐坐标，20a，示意数据）</figcaption>
+    <div class="note">同图叠加同降雨两版本过程，读起涝时刻、峰值削减、退水快慢。注意横轴是 t′ = t − t_peak，不是绝对时间。</div>
     <div id="chart-timeseries" style="width:100%;min-height:360px"></div>
   </figure>
-
-  <h3>6.3 降雨—响应散点与回归 —— 找临界降雨</h3>
   <figure class="chart-figure">
-    <figcaption>图 6-3 总雨量 vs 系统总溢流量（按版本分组 + 线性拟合，示意数据）</figcaption>
-    <div class="note">每个点一个工况。拟合线与"溢流=0/可接受阈值"的交点即该版本的临界降雨能力；两版本斜率差异反映系统的弹性差异。可换用对数轴或分段回归。</div>
-    <div id="chart-scatter" style="width:100%;min-height:380px"></div>
+    <figcaption>图 6-4 差分曲线 ΔH(t′) = H_V1 − H_V0（20a，示意数据）</figcaption>
+    <div class="note">负值=改造后水深降低（生效），正值=反噬。比双线叠加更能暴露"改造在哪些时段反而抬高了水位"（如下游顶托工况）。</div>
+    <div id="chart-diff" style="width:100%;min-height:300px"></div>
   </figure>
 
-  <h3>6.4 瓶颈管段改造前后对比条形图 —— 配对可读</h3>
+  <h3>6.5 瓶颈指数排名与瓶颈迁移</h3>
   <figure class="chart-figure">
-    <figcaption>图 6-4 重点管段超载历时：V0 vs V1（20a 降雨，示意数据）</figcaption>
-    <div class="note">成对条形（或哑铃图）展示表 C 清单中瓶颈管段的改造收益；按 V0 降序排列，左侧改善幅度一目了然。建议与管网拓扑图联动着色（瓶颈专题地图）。</div>
+    <figcaption>图 6-5 瓶颈指数 BI Top 10 管段（示意数据）</figcaption>
+    <div class="note">横向条形按 BI 降序，色标区分归因类型（自身不足 / 下游顶托 / 瓶颈转移），直接对应表 C。</div>
+    <div id="chart-bi" style="width:100%;min-height:420px"></div>
+  </figure>
+  <figure class="chart-figure">
+    <figcaption>图 6-6 瓶颈迁移热力图：管段 × 版本 的 BI 矩阵（20a，聚类排序，示意数据）</figcaption>
+    <div class="note">一眼看出瓶颈位置与强度随版本的变化：V1 消除了 C1023/C0871，但 BI 在 C0330 上升——瓶颈向下游转移。</div>
+    <div id="chart-migrate" style="width:100%;min-height:400px"></div>
+  </figure>
+
+  <h3>6.6 分布、频率与响应面</h3>
+  <figure class="chart-figure">
+    <figcaption>图 6-7 重点管段超载时长占比：V0 vs V1（20a，示意数据）</figcaption>
+    <div class="note">成对条形展示表 C 瓶颈管段的改造收益；建议与管网拓扑着色图联动（BI、超载时长、改造前后 Δ 三色切换）。</div>
     <div id="chart-pairs" style="width:100%;min-height:380px"></div>
   </figure>
-
-  <h3>6.5 管段充满度分布箱线图 —— 看系统性余量</h3>
   <figure class="chart-figure">
-    <figcaption>图 6-5 全部管段 max(q/qfull) 分布箱线图（20a 降雨，示意数据）</figcaption>
-    <div class="note">箱体整体左移 = 改造带来系统性余量释放；上须超过 1.0 的数量 = 仍满流的管段数。比单看最大值更能刻画"全网健康度"。</div>
+    <figcaption>图 6-8 全部管段 max(q/qfull) 分布箱线图（20a，示意数据）</figcaption>
+    <div class="note">箱体整体左移 = 系统性余量释放；上须超 1.0 的数量 = 仍满流管段数。可升级为小提琴图展示分布形态。</div>
     <div id="chart-box" style="width:100%;min-height:360px"></div>
   </figure>
-
-  <h3>6.6 溢流规模—超越频率曲线 —— 风险视角</h3>
   <figure class="chart-figure">
-    <figcaption>图 6-6 节点溢流体积超越概率曲线（P–F 曲线，示意数据）</figcaption>
-    <div class="note">横轴=单节点溢流体积，纵轴=超过该体积的概率（对各工况的节点溢流排序求得，类同水文频率分析）。曲线越低越好；两版本曲线间距即风险削减量，可换算期望年损失。</div>
+    <figcaption>图 6-9 总雨量 vs 系统总溢流量（按版本分组 + 拟合，示意数据）</figcaption>
+    <div class="note">拟合线与可接受阈值的交点即临界降雨能力；两版本斜率差异反映系统弹性差异。P 作连续变量时即响应面回归（§7.1 方案三）。</div>
+    <div id="chart-scatter" style="width:100%;min-height:380px"></div>
+  </figure>
+  <figure class="chart-figure">
+    <figcaption>图 6-10 节点溢流体积超越概率曲线（示意数据）</figcaption>
+    <div class="note">类同水文频率分析；两版本曲线间距即风险削减量，可积分换算期望年溢流损失，支撑效益口径。</div>
     <div id="chart-exceed" style="width:100%;min-height:380px"></div>
   </figure>
+
+  <h3>6.7 图件清单补充（批量出图目录）</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>图形</th><th>数据来源</th><th>读出什么</th></tr></thead>
+    <tbody>
+      <tr><td>小倍数过程线（版本叠加 × 降雨分面）</td><td>ts_long</td><td>削峰量、峰现滞后、过程形态差异的全景扫描</td></tr>
+      <tr><td>雷达图 / 平行坐标</td><td>多维 KPI</td><td>多指标综合对比、工况分型</td></tr>
+      <tr><td>瀑布图 / 桑基图</td><td>Continuity + Outfall Loading</td><td>水量平衡与溢流去向分解（产流→排放→积水→调蓄）</td></tr>
+      <tr><td>Bland–Altman / 1:1 散点</td><td>版本成对 KPI</td><td>版本一致性、差异是否随量级放大</td></tr>
+      <tr><td>管网拓扑着色 + 壅水传播路径</td><td>kpi_obj + .inp 坐标</td><td>空间定位，直接指导工程措施</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>交互看板建议布局：顶部指标卡；左 P–V 曲线、右 BI Top10；中部版本×降雨热力图与瓶颈迁移热力图；底部管网着色图（版本/降雨双下拉切换、点击管段联动过程线、阈值滑块实时刷新达标判断）。</p>
 </section>
 
 <!-- ==================== 7 ==================== -->
 <section id="s7">
-  <h2><span class="no">07</span>数据统计方法</h2>
+  <h2><span class="no">07</span>统计分析与试验设计</h2>
 
-  <h3>7.1 配对检验：改造效果是否显著</h3>
-  <p>以<strong>同一降雨工况下各节点（或管段）的 KPI 构成配对样本</strong>（V1 vs V0），样本量 = 节点数，通常几十到几百，足够检验：</p>
-  <ul>
-    <li>差值近似正态 → <strong>配对 t 检验</strong>；偏态（溢流类指标常见）→ <strong>Wilcoxon 符号秩检验</strong>；</li>
-    <li>同时报告<strong>效应量</strong>（Cohen's d 或中位数削减率），避免"样本大导致一切都显著"的陷阱；</li>
-    <li>多降雨工况重复检验时做 Holm/Bonferroni 校正。</li>
-  </ul>
-
-  <h3>7.2 双因素方差分析（ANOVA）：拆解版本效应 × 降雨效应 × 交互</h3>
-  <div class="formula">
-    KPI<sub>v,r,e</sub> = μ + Version<sub>v</sub> + Storm<sub>r</sub> + (Version×Storm)<sub>v,r</sub> + ε<sub>e</sub>
+  <h3>7.1 双因素析因模型与"交互项可估性"<span class="new-badge">整合增强</span></h3>
+  <div class="formula">Y_vrp = μ + α_v + β_r + (αβ)_vr + ε_vrp</div>
+  <p>α_v 为版本主效应（改造总体是否有效），β_r 为降雨主效应，<strong>(αβ)_vr 交互效应是最关键项——改造效果是否依赖降雨条件</strong>。</p>
+  <div class="callout warn">
+    <span class="tag">重要前提：</span>若每个 (V, R) 只有一个系统级 KPI 观测值，交互项与误差项无法分离。解决办法三选一：
+    <ol style="margin:0.4rem 0 0">
+      <li>把<strong>雨型/峰位系数</strong>作为同一 (V, P) 下的重复观测（§1 的过程维设计正是为此）；</li>
+      <li>以管段/节点为重复观测，采用<strong>混合效应模型</strong>（版本与降雨为固定效应，对象为随机效应）；</li>
+      <li>放弃严格 ANOVA，改用把 P 当连续变量的<strong>响应面回归</strong>（含 V×P 交互项）。</li>
+    </ol>
   </div>
-  <p>以元件（管段/节点）为重复单元 e，对 max(q/qfull)、超载历时、溢流体积分别建模：</p>
-  <ul>
-    <li><strong>Version 主效应显著</strong> → 改造整体有效；</li>
-    <li><strong>交互项显著</strong> → 改造效果随降雨等级变化（如小雨全消、暴雨仍涝），直接支撑"方案适用边界"结论；</li>
-    <li>配合效应量（η²）报告各因素解释方差的比例——告诉你"瓶颈主要由降雨决定还是由管网条件决定"。</li>
-  </ul>
 
-  <h3>7.3 聚类分析：把节点按"失效模式"分组</h3>
-  <p>以各节点在全部降雨工况下的响应特征（起涝重现期、溢流体积—雨强斜率、溢流历时占比）为特征向量，做 K-means/层次聚类，通常可分出三类：<strong>先天薄弱点</strong>（小雨即涝）、<strong>传导受害点</strong>（上游瓶颈致涝）、<strong>极端工况点才</strong>（仅 50a 以上溢流）。三类对应完全不同的治理策略（就地扩容 / 打通下游 / 应急预案）。</p>
-
-  <h3>7.4 瓶颈综合指数（Bottleneck Index）</h3>
-  <div class="formula">
-    BI<sub>c</sub> = w₁·norm(超载历时<sub>c</sub>) + w₂·norm(max q/qfull<sub>c</sub>) + w₃·norm(关联溢流量<sub>c</sub>)
+  <h3>7.2 方法清单</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>方法</th><th>回答的问题</th><th>输出</th></tr></thead>
+    <tbody>
+      <tr><td>双因素 ANOVA / 混合效应模型</td><td>改造是否显著、是否只在某类雨型下有效</td><td>F 值、p 值、V×R 交互图</td></tr>
+      <tr><td>边际均值 + 效应量 η² + 95% CI；配对 Wilcoxon / Kruskal-Wallis</td><td>改善幅度与稳健性（溢流类指标偏态时用非参数）</td><td>效应量森林图、成对比较表</td></tr>
+      <tr><td>回归 / 响应面 P→KPI，分段回归求阈值</td><td>临界雨强、达标重现期、性能拐点</td><td>拟合方程、拐点置信区间</td></tr>
+      <tr><td>弹性系数 E、Morris / Sobol 敏感性分析</td><td>瓶颈主要由降雨决定还是由管网条件决定</td><td>敏感性排序、主效应/交互贡献率</td></tr>
+      <tr><td>熵权–TOPSIS、造价–削减量帕累托前沿</td><td>多版本优选与投资优先级</td><td>综合得分排序、非支配解集</td></tr>
+      <tr><td>聚类（K-means/层次）+ PCA / 平行坐标</td><td>把几十个工况归为几类典型工况</td><td>典型工况谱、代表性工况清单</td></tr>
+      <tr><td>Spearman 排名相关 / Jaccard 集合相似度</td><td>瓶颈排名是否稳定、改造消除/新增了哪些瓶颈</td><td>迁移证据（见 §8.4）</td></tr>
+    </tbody>
+  </table>
   </div>
-  <p>对管段 c 在多工况下取最差值或加权平均；<strong>关联溢流量</strong>指该管段满流时段内其上游节点的溢流体积之和（从 .out 时间序列对齐计算）。权重 w 可按业务目标设定（默认 0.4/0.3/0.3）。BI 直接生成 §5 表 C 的排名。</p>
 
-  <h3>7.5 灵敏度与临界分析</h3>
-  <ul>
-    <li><strong>临界降雨</strong>：对"总溢流量—雨强"做分段/逻辑回归，求系统及各排水分区的失效拐点；</li>
-    <li><strong>一阶差分灵敏度</strong>：相邻两版本身只改了局部管网，故 V1−V0 的差异天然就是这次局部改造的"灵敏度实验"，重点看改造管段上下游 1–2 级管网的 KPI 变化梯度；</li>
-    <li><strong>稳健性</strong>：对所有雨型（芝加哥/均匀/实测）重复上述结论，只在全部雨型下成立的瓶颈才列入最终清单。</li>
-  </ul>
+  <h3>7.3 显著性之外的工程判断</h3>
+  <p><strong>统计显著 ≠ 工程有效。</strong>每个结论必须同时给出四项：<strong>绝对改善量</strong>（m³、m、min）、<strong>相对改善率</strong>（%）、<strong>适用雨强区间</strong>、<strong>是否产生瓶颈转移</strong>。四项都通过，才建议作为决策依据。多工况重复检验时做 Holm/Bonferroni 校正。</p>
 </section>
 
 <!-- ==================== 8 ==================== -->
 <section id="s8">
-  <h2><span class="no">08</span>瓶颈识别与业务量化分析</h2>
-  <p>把上述技术结果翻译成五类业务结论，每类都有明确的数据来源：</p>
+  <h2><span class="no">08</span>瓶颈识别四步法<span class="new-badge">整合增强</span></h2>
+
+  <h3>8.1 第一步：逐段诊断</h3>
+  <p>对每个 (scenario_id, canonical_id) 计算 §4.2 的四个分量（Tᵢ 超载时长占比、Fᵢ 峰值充满度、Uᵢ 上游归因溢流占比、Aᵢ 汇水面积权重），形成"工况 × 管段"指标矩阵；先按单指标排序筛候选段，同时<strong>记录该段是否属于改造范围</strong>（关联 element_map），用于后续归因。</p>
+
+  <h3>8.2 第二步：综合瓶颈指数 BI 与分级</h3>
+  <div class="formula">BIᵢ = w₁·Tᵢ + w₂·Fᵢ + w₃·Uᵢ + w₄·Aᵢ　（各分量归一化到 [0,1]，Σw = 1）</div>
+  <ul>
+    <li>权重可用<strong>熵权法</strong>（数据驱动）或<strong>专家赋权</strong>（工程经验），<strong>建议两种都算并做权重敏感性检验</strong>，避免一套权重下结论；</li>
+    <li>按 BI 分 A/B/C 三级（如 ≥0.7 / 0.4–0.7 / &lt;0.4），输出可排序瓶颈清单；</li>
+    <li>BI 先按工况算，再跨工况聚合：<strong>均值给"常态瓶颈"，最大值给"极端工况瓶颈"</strong>，二者结论不同，都要给。</li>
+  </ul>
+
+  <h3>8.3 第三步：拓扑关键性——区分"自身瓶颈"与"被顶托"<span class="new-badge">新增</span></h3>
+  <p>把管网抽象为有向图，补充三类结构量：<strong>上游累计汇水面积/节点数</strong>（服务范围）、<strong>到出水口的拓扑距离与下游剩余过流能力</strong>（下游是否构成约束）、<strong>扩容边际收益代理指标</strong>（用相邻工况间 BI 梯度近似，避免逐段重跑模型的高成本）。判读规则：</p>
   <div class="table-wrap">
   <table>
-    <thead><tr><th>业务问题</th><th>量化指标</th><th>数据来源</th><th>产出形式</th></tr></thead>
+    <thead><tr><th>模式</th><th>判据</th><th>治理策略</th></tr></thead>
     <tbody>
-      <tr><td>现状内涝风险有多大？</td><td>各重现期下溢流节点数、总溢流量、最大积水深度分布</td><td>表 A + 图 6-1/6-6</td><td>风险等级矩阵</td></tr>
-      <tr><td>瓶颈在哪里、先修谁？</td><td>瓶颈指数 BI 排名、失效起始重现期</td><td>表 C + 图 6-4</td><td>分级治理清单（Ⅰ/Ⅱ/Ⅲ级）</td></tr>
-      <tr><td>改造方案值不值？</td><td>各重现期溢流削减率、超载管段减少数、效应量与 p 值</td><td>表 B + ANOVA</td><td>方案比选表</td></tr>
-      <tr><td>系统能达标到几重现期？</td><td>临界降雨（失效拐点）、q/qfull&lt;1 管段占比（达标率）</td><td>图 6-3/6-5 + §7.5</td><td>能力判定结论</td></tr>
-      <tr><td>投资优先级与效益？</td><td>单位工程量溢流削减量、期望年溢流损失削减（频率曲线积分）</td><td>图 6-6 + 工程量清单</td><td>投资决策排序</td></tr>
+      <tr><td>自身能力不足</td><td>BI 高 + 上游汇水面积大 + 下游通畅</td><td>优先扩容 / 增设调蓄</td></tr>
+      <tr><td>下游顶托</td><td>BI 高 + 下游段同样高 + 峰现时刻自下而上提前</td><td>优先治理下游或出水口</td></tr>
+      <tr><td>瓶颈转移</td><td>BI 高但仅在改造后出现</td><td>改造只是把问题搬了位置，需重新评估方案</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>8.4 第四步：瓶颈迁移与临界重现期</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>分析</th><th>做法</th><th>结论</th></tr></thead>
+    <tbody>
+      <tr><td>迁移热力图（图 6-6）</td><td>管段 × (版本, 降雨) 的 BI 矩阵，聚类排序</td><td>瓶颈位置与强度变化一屏看清</td></tr>
+      <tr><td>排名稳定性</td><td>各工况 BI 排名的 Spearman 相关</td><td>瓶颈是否稳定、是否随雨强换位置</td></tr>
+      <tr><td>集合相似度</td><td>A 级瓶颈集合的 Jaccard 指数（V0 vs V1）</td><td>改造消除了哪些瓶颈、新增了哪些</td></tr>
+      <tr><td>临界重现期 P_cr</td><td>对每个对象求首次超载/积水的最小 P，分段回归或插值找拐点</td><td>该段能扛到几年一遇；改造后 P_cr 提升多少</td></tr>
+      <tr><td>系统级阈值（图 6-1）</td><td>P–V / P–Q 曲线 + 规范允许值横线</td><td>系统达标重现期、性能突变点</td></tr>
     </tbody>
   </table>
   </div>
   <div class="callout">
-    <span class="tag">达标率示例口径：</span>某工况下 <code>达标率 = max(q/qfull) &lt; 1.0 的管段数 / 总管段数</code>。图 6-5 箱线图给出分布，达标率给出单值，二者配合可同时满足技术审查与汇报场景。
+    <span class="tag">推荐主结论表述范式（位置 + 量级 + 副作用三者齐全）：</span><br>
+    "改造使系统达标重现期由 2 年提高到 10 年；50 年一遇下总溢流体积削减 52%，但瓶颈由 C1023 转移至下游 C0330，需同步扩容。"
   </div>
 </section>
 
 <!-- ==================== 9 ==================== -->
 <section id="s9">
-  <h2><span class="no">09</span>实施工具链与流程</h2>
+  <h2><span class="no">09</span>业务量化六套口径<span class="new-badge">整合增强</span></h2>
   <div class="table-wrap">
   <table>
-    <thead><tr><th>环节</th><th>工具</th><th>说明</th></tr></thead>
+    <thead><tr><th>业务</th><th>量化指标</th><th>数据基础</th><th>输出形式</th></tr></thead>
     <tbody>
-      <tr><td>批量模拟</td><td class="mono">swmm5 CLI / pyswmm</td><td>用模板 .inp 注入版本差异与降雨时间序列，循环 V×R 工况无人值守运行，输出统一命名 <code>{version}_{storm}.out/.rpt</code></td></tr>
-      <tr><td>结果解析</td><td class="mono">swmm-toolkit (OutputReader)</td><td>官方二进制接口，直接读出 .out 全部时间序列为 DataFrame；.rpt 用正则切表</td></tr>
-      <tr><td>数据整合</td><td class="mono">pandas</td><td>构建 §3 三张 tidy 表，落盘为 parquet/CSV 供复用</td></tr>
-      <tr><td>统计分析</td><td class="mono">scipy / statsmodels / scikit-learn</td><td>配对检验、双因素 ANOVA、聚类、回归</td></tr>
-      <tr><td>可视化</td><td class="mono">ECharts / matplotlib / GIS</td><td>本方案 §6 图件；瓶颈结果回灌 GIS/管网拓扑图做专题着色</td></tr>
-      <tr><td>报告</td><td class="mono">Jupyter / 自动化模板</td><td>固定"表 A/B/C + 六类图"的报告骨架，新工况批次一键复算</td></tr>
+      <tr><td>内涝风险</td><td>积水点数/体积、超 15/30 cm 时长、叠加用地后的风险面积与等级</td><td>Node Flooding/Depth + 用地或道路图层</td><td>风险等级表、风险地图、超标时长统计</td></tr>
+      <tr><td>能力达标</td><td>设计重现期下达标管段比例（q/qfull&lt;1 占比）、剩余容量、服务水平 LOS、超载总时长</td><td>Link Flow / Surcharge</td><td>达标率汇总表、管段达标清单</td></tr>
+      <tr><td>溢流污染 / CSO</td><td>溢流频次、溢流体积、污染物负荷（启用水质模块时）</td><td>Outfall Loading / Quality Continuity</td><td>负荷汇总表、水量/污染物流向分解</td></tr>
+      <tr><td>改造效益</td><td>Δ溢流体积、削峰率、峰现延迟、达标重现期提升、单位投资削减量（m³/万元）</td><td>kpi_sys + 造价数据</td><td>效益对比表、投资优先级排序、帕累托前沿</td></tr>
+      <tr><td>运行调度</td><td>泵运行时长与启停次数、估算能耗、调蓄池利用率与最大蓄量</td><td>Pumping / Storage Summary、.out</td><td>设施运行统计表、利用率曲线</td></tr>
+      <tr><td>韧性 / 鲁棒性</td><td>多雨型下失效概率、性能衰退曲线、失效临界雨强、可靠性指数</td><td>全工况 kpi_sys</td><td>失效概率曲线、韧性雷达图</td></tr>
     </tbody>
   </table>
   </div>
-  <p><strong>建议执行顺序</strong>：① 连续误差质量门禁 → ② 构建三张 tidy 表 → ③ 表 A 全景 → ④ 表 B 配对差异 + 配对检验 → ⑤ 表 C 瓶颈清单 + BI → ⑥ 六类图件 → ⑦ ANOVA/聚类做机制解释 → ⑧ 业务量化汇总。</p>
+  <div class="callout">
+    <span class="tag">说明：</span>若暂无造价数据，"改造效益"只能做技术效益，投资优先级与帕累托前沿暂缺，其余五套口径不受影响。
+  </div>
+</section>
+
+<!-- ==================== 10 ==================== -->
+<section id="s10">
+  <h2><span class="no">10</span>交付物、实施步骤与风险</h2>
+
+  <h3>10.1 实施步骤与工具链</h3>
+  <ol>
+    <li><strong>建登记层</strong>：整理 .inp/.rpt/.out 与雨量文件，写 <code>scenarios.csv</code>；对比 .inp 生成版本 diff、<code>element_map.csv</code> 与 <code>change_log.csv</code>。</li>
+    <li><strong>解析入库</strong>：.rpt → kpi_obj / kpi_sys（正则切表或 swmmio）；.out → ts_long（swmm-toolkit / pyswmm Output）。三段程序各自可单测。</li>
+    <li><strong>质控</strong>：连续性误差、步长、对象一致性、t′ 对齐，输出 <code>qc_flag</code>，剔除不合格工况。</li>
+    <li><strong>算指标</strong>：按 §4.2 公式批量生成 KPI 与 BI，输出 A/B/C 瓶颈清单。</li>
+    <li><strong>统计与归因</strong>：双因素/混合效应模型、阈值与敏感性、拓扑关键性、迁移分析（scipy / statsmodels / scikit-learn）。</li>
+    <li><strong>出图与成文</strong>：固定"表 A/B/C + 图 6-1~6-10"的报告骨架（pandas + ECharts/matplotlib + GIS 拓扑着色），新工况批次一键复算。</li>
+  </ol>
+
+  <h3>10.2 交付物清单</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>类别</th><th>内容</th></tr></thead>
+    <tbody>
+      <tr><td>数据层</td><td>scenarios.csv、element_map.csv、change_log.csv、三张标准表（CSV/Parquet）</td></tr>
+      <tr><td>统计表</td><td>工况总表、管段 KPI 明细、节点积水清单、瓶颈排名、双因素分析表、业务量化汇总表</td></tr>
+      <tr><td>图件</td><td>§6 全部图形（PNG/SVG）+ 可交互 HTML 看板</td></tr>
+      <tr><td>报告</td><td>对比分析报告（结论、瓶颈清单、改造建议、适用范围与不确定性）</td></tr>
+      <tr><td>代码</td><td>解析、指标计算、统计建模、绘图、报告生成的可复跑脚本</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>10.3 报告目录模板</h3>
+  <pre class="codeblock">1 项目背景与工况设置（版本差异、降雨矩阵）
+2 模型与数据质控（连续性误差、对齐规则、ID 映射）
+3 系统总体对比（P–V/P–Q、削峰与溢流削减）
+4 瓶颈识别（BI 排名、拓扑归因、空间分布）
+5 改造效果统计推断（主效应、交互、阈值、敏感性）
+6 瓶颈迁移与临界重现期
+7 业务量化评估（六套口径）
+8 方案优选与投资优先级（有造价时）
+9 结论、建议与不确定性
+附录：指标字典、全工况统计表、管段明细</pre>
+
+  <h3>10.4 风险与注意事项</h3>
+  <ul>
+    <li><strong>对象 ID 不一致</strong>是版本对比第一大坑，必须先做映射再算差值。</li>
+    <li><strong>不同雨型峰位不同</strong>，直接按绝对时间叠加过程线会得出错误的"峰现延迟"。</li>
+    <li><strong>连续性误差大的工况</strong>会污染统计结论，宁可剔除也不要混进 ANOVA。</li>
+    <li><strong>单工况单观测</strong>时交互项不可估，需按 §7.1 补重复观测或改用响应面回归。</li>
+    <li><strong>BI 权重</strong>影响排序，务必做权重敏感性检验。</li>
+    <li><strong>改造效果外推</strong>：结论只对已模拟的 P 与雨型范围成立，超出范围应标注为外推。</li>
+    <li><strong>统计显著 ≠ 工程有效</strong>，始终同时报告绝对量与相对量。</li>
+  </ul>
+
+  <h3>10.5 落地前需确认</h3>
+  <ol>
+    <li><strong>现有结果文件形态</strong>：完整 .out + .rpt / 仅有汇总表 / 尚未跑完——决定是否需要二进制解析。</li>
+    <li><strong>降雨条件构成</strong>：设计重现期 + 雨型/峰位系数 / 实测场次 / 两者都有——决定能否做 P–V 阈值与响应面。</li>
+    <li><strong>成品形态</strong>：可复跑的 Python 工具包 / 交互式 HTML 看板 / Word + Excel 方案模板。</li>
+    <li><strong>是否有改造造价数据</strong>：决定能否做投资优先级与帕累托前沿。</li>
+  </ol>
 </section>
 
 </main>
 
 <footer>
   <div class="container">
-    <p>本方案所有数值与图表均为结构性示例，用于说明分析产物形态；实际结论以你的模拟数据为准。SWMM 结果表结构以 EPA SWMM 5.x 输出格式为准。</p>
+    <p>v2.0 整合版：在原方案（结果组织/KPI/统计表/六类图/统计方法）基础上，整合了外部团队方案的元素 ID 映射、雨峰对齐、工况登记层、拓扑归因、瓶颈迁移、交互项可估性设计、六套业务口径与交付模板。所有数值与图表均为结构性示例，实际结论以模拟数据为准。SWMM 结果表结构以 EPA SWMM 5.x 输出格式为准。</p>
   </div>
 </footer>
 

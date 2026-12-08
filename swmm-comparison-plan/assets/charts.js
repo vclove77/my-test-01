@@ -1,12 +1,13 @@
-// assets/charts.js — SWMM 多工况对比分析方案示例图表（示意数据）
+// assets/charts.js — SWMM 多版本×多降雨对比分析方案 v2.0 示例图表（示意数据）
 (function() {
   var style = getComputedStyle(document.documentElement);
-  var accent = style.getPropertyValue('--accent').trim();    // 深蓝：V1/改造后/正向
-  var accent2 = style.getPropertyValue('--accent2').trim();  // 橙：V0/现状/负向
+  var accent = style.getPropertyValue('--accent').trim();    // 深蓝：V1/改造后
+  var accent2 = style.getPropertyValue('--accent2').trim();  // 橙：V0/现状/风险
   var ink = style.getPropertyValue('--ink').trim();
   var muted = style.getPropertyValue('--muted').trim();
   var rule = style.getPropertyValue('--rule').trim();
   var bg2 = style.getPropertyValue('--bg2').trim();
+  var gray = '#9fb0ba';
 
   var baseAxis = {
     axisLine: { lineStyle: { color: rule } },
@@ -25,7 +26,30 @@
     return c;
   }
 
-  // ---------- 图 6-1 版本×降雨 溢流总量热力图 ----------
+  // ---------- 图 6-1 P-V 阈值曲线 ----------
+  var Ps = ['2', '5', '10', '20', '50'];
+  mk('chart-pv', {
+    tooltip: tip,
+    legend: { textStyle: { color: ink }, top: 0 },
+    grid: { top: 40, left: 70, right: 30, bottom: 50 },
+    xAxis: Object.assign({ type: 'category', name: '重现期 P(年)', data: Ps }, baseAxis),
+    yAxis: Object.assign({ type: 'value', name: '系统总溢流量(m³)' }, baseAxis),
+    series: [
+      { name: 'V0 现状', type: 'line', data: [120, 1260, 3800, 6850, 14320],
+        symbolSize: 8, lineStyle: { color: accent2, width: 2.5 }, itemStyle: { color: accent2 },
+        markLine: {
+          symbol: 'none', label: { formatter: '规范允许值', color: muted, position: 'insideEndTop' },
+          lineStyle: { color: muted, type: 'dashed' },
+          data: [{ yAxis: 500 }]
+        } },
+      { name: 'V1 改造A', type: 'line', data: [20, 180, 1100, 2940, 9510],
+        symbolSize: 8, lineStyle: { color: accent, width: 2.5, type: 'dashed' }, itemStyle: { color: accent } },
+      { name: 'V2 改造B', type: 'line', data: [10, 60, 420, 1750, 6800],
+        symbolSize: 8, lineStyle: { color: gray, width: 2.5, type: 'dotted' }, itemStyle: { color: gray } }
+    ]
+  });
+
+  // ---------- 图 6-2 版本×降雨 溢流总量热力图 ----------
   var versions = ['V0 现状', 'V1 改造A', 'V2 改造B'];
   var storms = ['2a', '5a', '10a', '20a', '50a', '实测暴雨'];
   var flood = [
@@ -56,12 +80,11 @@
     }]
   });
 
-  // ---------- 图 6-2 节点积水深度过程线 ----------
-  var hours = [];
-  for (var t = 0; t <= 240; t += 10) hours.push((t/60).toFixed(1));
+  // ---------- 图 6-3 过程线（t′ 对齐） ----------
+  var tp = [];
+  for (var t = -60; t <= 180; t += 10) tp.push(t);
   function pulse(peak, center, width) {
-    return hours.map(function(h) {
-      var x = parseFloat(h);
+    return tp.map(function(x) {
       var d = peak * Math.exp(-Math.pow(x - center, 2) / (2 * width * width));
       return +d.toFixed(2);
     });
@@ -69,23 +92,149 @@
   mk('chart-timeseries', {
     tooltip: tip,
     legend: { textStyle: { color: ink }, top: 0 },
-    grid: { top: 40, left: 60, right: 30, bottom: 45 },
-    xAxis: Object.assign({ type: 'category', name: '时间(h)', data: hours, boundaryGap: false }, baseAxis),
+    grid: { top: 40, left: 60, right: 30, bottom: 50 },
+    xAxis: Object.assign({ type: 'category', name: "t′ = t − t_peak (min)", data: tp, boundaryGap: false }, baseAxis),
     yAxis: Object.assign({ type: 'value', name: '积水深度(m)' }, baseAxis),
     series: [
-      { name: 'V0 现状', type: 'line', smooth: true, symbol: 'none', data: pulse(0.42, 1.4, 0.45),
+      { name: 'V0 现状', type: 'line', smooth: true, symbol: 'none', data: pulse(0.42, 10, 28),
         lineStyle: { color: accent2, width: 2.5 }, itemStyle: { color: accent2 },
         areaStyle: { color: accent2, opacity: 0.12 } },
-      { name: 'V1 改造A', type: 'line', smooth: true, symbol: 'none', data: pulse(0.16, 1.55, 0.4),
+      { name: 'V1 改造A', type: 'line', smooth: true, symbol: 'none', data: pulse(0.16, 22, 25),
         lineStyle: { color: accent, width: 2.5 }, itemStyle: { color: accent },
         areaStyle: { color: accent, opacity: 0.12 } },
       { name: '内涝阈值 0.15m', type: 'line', symbol: 'none',
-        data: hours.map(function() { return 0.15; }),
+        data: tp.map(function() { return 0.15; }),
         lineStyle: { color: muted, type: 'dashed', width: 1.5 }, itemStyle: { color: muted } }
     ]
   });
 
-  // ---------- 图 6-3 降雨-响应散点 + 回归 ----------
+  // ---------- 图 6-4 差分曲线 ΔH(t′) ----------
+  var v0s = pulse(0.42, 10, 28), v1s = pulse(0.16, 22, 25);
+  var diff = tp.map(function(_, i) { return +(v1s[i] - v0s[i]).toFixed(3); });
+  mk('chart-diff', {
+    tooltip: tip,
+    grid: { top: 30, left: 60, right: 30, bottom: 50 },
+    xAxis: Object.assign({ type: 'category', name: "t′ (min)", data: tp, boundaryGap: false }, baseAxis),
+    yAxis: Object.assign({ type: 'value', name: 'ΔH(m)' }, baseAxis),
+    series: [{
+      name: 'ΔH = H(V1) − H(V0)', type: 'line', smooth: true, symbol: 'none', data: diff,
+      lineStyle: { color: ink, width: 2 },
+      itemStyle: { color: ink },
+      areaStyle: {
+        color: {
+          type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
+          colorStops: [
+            { offset: 0, color: accent2 + '55' },
+            { offset: 0.5, color: bg2 },
+            { offset: 1, color: accent + '66' }
+          ]
+        }
+      },
+      markLine: { symbol: 'none', label: { show: false }, lineStyle: { color: muted, type: 'dashed' }, data: [{ yAxis: 0 }] }
+    }],
+    visualMap: null
+  });
+
+  // ---------- 图 6-5 BI Top10 横条 ----------
+  var biNames = ['C1023','C0871','C0455','C0330','C0512','C0667','C0788','C0912','C0201','C0556'];
+  var biVals  = [0.91, 0.74, 0.58, 0.41, 0.36, 0.31, 0.27, 0.22, 0.18, 0.12];
+  var biType  = [0, 0, 1, 2, 0, 1, 0, 1, 0, 1];  // 0自身 1顶托 2转移
+  var typeColor = [accent2, gray, accent];
+  mk('chart-bi', {
+    tooltip: { appendToBody: true, formatter: function(p) {
+      var t = ['自身能力不足', '下游顶托', '瓶颈转移'][biType[p.dataIndex]];
+      return p.name + '<br/>BI: ' + p.value + '<br/>归因: ' + t;
+    }},
+    legend: {
+      top: 0, textStyle: { color: ink },
+      data: ['自身能力不足', '下游顶托', '瓶颈转移']
+    },
+    grid: { top: 40, left: 70, right: 40, bottom: 40 },
+    xAxis: Object.assign({ type: 'value', name: 'BI', max: 1.0 }, baseAxis),
+    yAxis: Object.assign({ type: 'category', data: biNames.slice().reverse() }, baseAxis),
+    series: [
+      { name: '自身能力不足', type: 'bar', stack: 'x', data: [], itemStyle: { color: typeColor[0] } },
+      { name: '下游顶托', type: 'bar', stack: 'x', data: [], itemStyle: { color: typeColor[1] } },
+      { name: '瓶颈转移', type: 'bar', stack: 'x', data: [], itemStyle: { color: typeColor[2] } },
+      { name: 'BI', type: 'bar',
+        data: biVals.slice().reverse().map(function(v, i) {
+          var idx = biVals.length - 1 - i;
+          return { value: v, itemStyle: { color: typeColor[biType[idx]] } };
+        }),
+        barWidth: '55%',
+        label: { show: true, position: 'right', color: muted, formatter: function(p){ return p.value.toFixed(2); } }
+      }
+    ]
+  });
+
+  // ---------- 图 6-6 瓶颈迁移热力图：管段 × 版本 BI ----------
+  var migConduits = ['C1023','C0871','C0455','C0330','C0512','C0667'];
+  var migVers = ['V0 现状', 'V1 改造A', 'V2 改造B'];
+  var migBI = [
+    [0.91, 0.74, 0.58, 0.41, 0.36, 0.31],
+    [0.32, 0.28, 0.45, 0.66, 0.22, 0.18],
+    [0.40, 0.35, 0.38, 0.50, 0.30, 0.20]
+  ];
+  var migData = [];
+  for (var mi = 0; mi < migVers.length; mi++)
+    for (var mj = 0; mj < migConduits.length; mj++)
+      migData.push([mi, mj, migBI[mi][mj]]);
+  mk('chart-migrate', {
+    tooltip: { appendToBody: true, formatter: function(p) {
+      return migConduits[p.value[1]] + ' @ ' + migVers[p.value[0]] + '<br/>BI: ' + p.value[2].toFixed(2);
+    }},
+    grid: { top: 30, left: 80, right: 90, bottom: 40 },
+    xAxis: Object.assign({ type: 'category', data: migVers, splitArea: { show: false } }, baseAxis),
+    yAxis: Object.assign({ type: 'category', data: migConduits, splitArea: { show: false } }, baseAxis),
+    visualMap: {
+      min: 0, max: 1, calculable: true, orient: 'vertical', right: 5, top: 'center',
+      inRange: { color: [bg2, accent + '88', accent2] },
+      textStyle: { color: muted }
+    },
+    series: [{
+      type: 'heatmap', data: migData,
+      label: { show: true, color: ink, formatter: function(p) { return p.value[2].toFixed(2); } },
+      itemStyle: { borderColor: '#fff', borderWidth: 2 }
+    }]
+  });
+
+  // ---------- 图 6-7 瓶颈管段超载时长占比 V0 vs V1 ----------
+  var conduits = ['C1023','C0871','C0455','C0330','C0512','C0667'];
+  mk('chart-pairs', {
+    tooltip: tip,
+    legend: { textStyle: { color: ink }, top: 0 },
+    grid: { top: 40, left: 70, right: 30, bottom: 45 },
+    xAxis: Object.assign({ type: 'category', data: conduits, name: '管段' }, baseAxis),
+    yAxis: Object.assign({ type: 'value', name: '超载时长占比(%)' }, baseAxis),
+    series: [
+      { name: 'V0 现状', type: 'bar', data: [38,29,21,12,9,6], itemStyle: { color: accent2 }, barGap: '10%' },
+      { name: 'V1 改造A', type: 'bar', data: [14,7,15,26,6,4], itemStyle: { color: accent } }
+    ]
+  });
+
+  // ---------- 图 6-8 充满度箱线图 ----------
+  mk('chart-box', {
+    tooltip: { appendToBody: true },
+    grid: { top: 40, left: 70, right: 30, bottom: 45 },
+    xAxis: Object.assign({ type: 'category', data: ['V0 现状','V1 改造A','V2 改造B'] }, baseAxis),
+    yAxis: Object.assign({ type: 'value', name: 'max(q/qfull)', max: 1.3 }, baseAxis),
+    series: [{
+      type: 'boxplot',
+      data: [
+        [0.42, 0.61, 0.78, 0.95, 1.18],
+        [0.30, 0.45, 0.58, 0.74, 1.02],
+        [0.33, 0.50, 0.65, 0.82, 1.08]
+      ],
+      itemStyle: { color: bg2, borderColor: accent },
+      boxWidth: ['30%']
+    }, {
+      name: '满流临界 1.0', type: 'line', symbol: 'none',
+      data: [[-0.5, 1.0], [2.5, 1.0]],
+      lineStyle: { color: accent2, type: 'dashed' }, itemStyle: { color: accent2 }
+    }]
+  });
+
+  // ---------- 图 6-9 降雨-响应散点 + 拟合 ----------
   var ptsV0 = [[26,320],[38,820],[52,1260],[63,3800],[79,6850],[94,14320],[96,11800]];
   var ptsV1 = [[26,20],[38,60],[52,180],[63,1100],[79,2940],[94,9510],[96,6900]];
   function linreg(pts) {
@@ -111,43 +260,7 @@
     ]
   });
 
-  // ---------- 图 6-4 瓶颈管段超载历时 V0 vs V1 ----------
-  var conduits = ['C1023','C0871','C0455','C0330','C0512','C0667'];
-  mk('chart-pairs', {
-    tooltip: tip,
-    legend: { textStyle: { color: ink }, top: 0 },
-    grid: { top: 40, left: 70, right: 30, bottom: 45 },
-    xAxis: Object.assign({ type: 'category', data: conduits, name: '管段' }, baseAxis),
-    yAxis: Object.assign({ type: 'value', name: '超载历时(h)' }, baseAxis),
-    series: [
-      { name: 'V0 现状', type: 'bar', data: [2.4,1.9,1.2,0.7,0.5,0.3], itemStyle: { color: accent2 }, barGap: '10%' },
-      { name: 'V1 改造A', type: 'bar', data: [0.9,0.4,0.6,0.5,0.3,0.2], itemStyle: { color: accent } }
-    ]
-  });
-
-  // ---------- 图 6-5 管段充满度箱线图 ----------
-  mk('chart-box', {
-    tooltip: { appendToBody: true },
-    grid: { top: 40, left: 70, right: 30, bottom: 45 },
-    xAxis: Object.assign({ type: 'category', data: ['V0 现状','V1 改造A','V2 改造B'] }, baseAxis),
-    yAxis: Object.assign({ type: 'value', name: 'max(q/qfull)', max: 1.3 }, baseAxis),
-    series: [{
-      type: 'boxplot',
-      data: [
-        [0.42, 0.61, 0.78, 0.95, 1.18],
-        [0.30, 0.45, 0.58, 0.74, 1.02],
-        [0.33, 0.50, 0.65, 0.82, 1.08]
-      ],
-      itemStyle: { color: bg2, borderColor: accent },
-      boxWidth: ['30%']
-    }, {
-      name: '满流临界 1.0', type: 'line', symbol: 'none',
-      data: [[-0.5, 1.0], [2.5, 1.0]],
-      lineStyle: { color: accent2, type: 'dashed' }, itemStyle: { color: accent2 }
-    }]
-  });
-
-  // ---------- 图 6-6 溢流超越概率曲线 ----------
+  // ---------- 图 6-10 溢流超越概率曲线 ----------
   function exceed(arr) {
     var s = arr.slice().sort(function(a,b){return b-a;});
     return s.map(function(v, i){ return [v, +(((i+1)/(s.length+1))*100).toFixed(1)]; });
